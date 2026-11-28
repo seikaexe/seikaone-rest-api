@@ -36,11 +36,24 @@ export default function Login() {
   const from = (loc.state as { from?: string } | null)?.from ?? '/dashboard';
 
   useEffect(() => {
+    let active = true;
     const ctrl = new AbortController();
-    api.authConfig(ctrl.signal)
-      .then((cfg) => setGoogle(cfg.google ? 'on' : 'off'))
-      .catch(() => { if (!ctrl.signal.aborted) setGoogle('down'); }); // dibatalkan saat unmount != server mati
-    return () => ctrl.abort();
+    const load = async (attempt: number): Promise<void> => {
+      try {
+        const cfg = await api.authConfig(ctrl.signal);
+        if (active && !ctrl.signal.aborted) setGoogle(cfg.google ? 'on' : 'off');
+      } catch {
+        if (!active || ctrl.signal.aborted) return; // dibatalkan saat unmount != server mati
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+          if (active && !ctrl.signal.aborted) await load(attempt + 1);
+          return;
+        }
+        setGoogle('down');
+      }
+    };
+    void load(0);
+    return () => { active = false; ctrl.abort(); };
   }, []);
 
   if (user) return <Navigate to={from} replace />;

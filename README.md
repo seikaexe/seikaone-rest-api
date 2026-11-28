@@ -121,6 +121,7 @@ Set environment variables di Vercel (Dashboard -> Project -> Settings -> Environ
 - `PUBLIC_API_URL=https://<domain-anda>`
 - `FRONTEND_URL=https://<domain-anda>`
 - `CORS_ORIGINS=https://<domain-anda>`
+- `SESSION_SECRET=<string-acak-minimal-32-karakter>` — wajib agar token tidak mati saat Vercel memindahkan instance.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI=https://<domain-anda>/api/auth/google/callback`
 - Variabel backend lain dari `.env.example` yang dipakai (misalnya `PAY_API_KEY`, `ALIGHT_API_KEY`, `BUY_CONTACT_URL`).
 

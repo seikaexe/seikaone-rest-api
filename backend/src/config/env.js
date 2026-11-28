@@ -30,6 +30,8 @@ export const env = {
   frontendUrl,
   corsOrigins: list(process.env.CORS_ORIGINS || frontendUrl),
   trustProxy,
+  // Kunci tanda tangan token sesi. Wajib di Vercel: /tmp berbeda per instance, jadi secret acak di db.json tidak stabil.
+  sessionSecret: process.env.SESSION_SECRET || '',
   // true bila origin hanya bisa dijangkau lewat Cloudflare (Tunnel): pakai CF-Connecting-IP sebagai IP klien.
   behindCloudflare: bool(process.env.BEHIND_CLOUDFLARE, false),
   rateLimitWindowMs: num(process.env.RATE_LIMIT_WINDOW_MS, 60_000),

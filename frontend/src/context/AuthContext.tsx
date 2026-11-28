@@ -25,15 +25,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!tokenStore.get()) return;
+    let active = true;
     const ctrl = new AbortController();
-    api.me(ctrl.signal)
-      .then((r) => setUser(r.user))
-      .catch((e: unknown) => {
-        // Token ditolak server -> hapus. Gangguan jaringan -> biarkan token, user tetap dianggap belum login.
-        if (e instanceof ApiError && e.status === 401) tokenStore.clear();
-      })
-      .finally(() => { if (!ctrl.signal.aborted) setLoading(false); });
-    return () => ctrl.abort();
+
+    const load = async (attempt: number): Promise<void> => {
+      try {
+        const r = await api.me(ctrl.signal);
+        if (active && !ctrl.signal.aborted) setUser(r.user);
+        if (active && !ctrl.signal.aborted) setLoading(false);
+      } catch (e) {
+        if (!active || ctrl.signal.aborted) return;
+        // Token ditolak server -> hapus. Jangan pernah menghapus token karena jaringan/cold start.
+        if (e instanceof ApiError && e.status === 401) {
+          tokenStore.clear();
+          setLoading(false);
+          return;
+        }
+        if (attempt < 2) {
+          await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+          if (active && !ctrl.signal.aborted) await load(attempt + 1);
+          return;
+        }
+        // Network masih gagal: biarkan loading=true agar RequireAuth tidak mengira sudah logout.
+      }
+    };
+
+    void load(0);
+    return () => { active = false; ctrl.abort(); };
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {

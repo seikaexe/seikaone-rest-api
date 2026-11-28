@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { getDb } from './store.js';
+import { env } from '../config/env.js';
 
 const scryptAsync = promisify(scrypt);
 const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -19,7 +20,8 @@ export async function verifyPassword(password, stored) {
   return timingSafeEqual(actual, expected);
 }
 
-const sign = (payload) => createHmac('sha256', getDb().meta.secret).update(payload).digest('base64url');
+const sessionKey = () => env.sessionSecret || getDb().meta.secret;
+const sign = (payload) => createHmac('sha256', sessionKey()).update(payload).digest('base64url');
 
 export function signToken(userId, ttlMs = TOKEN_TTL_MS) {
   const payload = `${userId}.${Date.now() + ttlMs}`;
