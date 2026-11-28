@@ -235,6 +235,16 @@ textarea { resize: vertical; }
 .google-box .btn { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .google-box .btn:disabled { opacity: .6; cursor: not-allowed; }
 
+/* Login/daftar: ruang lebih rapat. Input tetap 16px di layar sentuh (lihat media query di atas). */
+.auth-page .h1 { font-size: 22px; }
+.auth-page .page-head p { font-size: 12px; }
+.auth-page.form { gap: 9px; padding: 14px; }
+.auth-page.form label { gap: 4px; font-size: 11px; }
+.auth-page.form .btn { padding: 8px 12px; font-size: 12px; }
+.auth-page .small, .auth-page .form-error { font-size: 11px; }
+.auth-page .divider { margin: 10px 0; font-size: 11px; }
+@media (pointer: fine) { .auth-page input { font-size: 13px; padding: 8px 10px; } }
+
 /* Util + centang biru Owner */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .verified { flex: none; vertical-align: -3px; }

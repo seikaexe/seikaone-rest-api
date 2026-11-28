@@ -22,7 +22,7 @@ type Mode = 'code' | 'static' | 'fetch';
 interface FormState {
   categoryName: string;
   method: 'GET' | 'POST';
-  slug: string; // bagian path setelah /custom/
+  slug: string; // bagian path setelah /api/
   description: string;
   mode: Mode;
   code: string;
@@ -121,7 +121,7 @@ export default function CustomEndpoints() {
 
   if (!isOwner) {
     return (
-      <section className="container section narrow">
+      <section className="container section narrow ce-page">
         <PageHead eyebrow="Pages" title="Custom Endpoints" />
         <EmptyState title="Khusus Owner" hint="Halaman ini hanya bisa diakses oleh akun Owner." />
       </section>
@@ -138,7 +138,7 @@ export default function CustomEndpoints() {
     setForm({
       categoryName: e.categoryName,
       method: e.method,
-      slug: e.path.replace(/^\/custom\//, ''),
+      slug: e.path.replace(/^\/(?:custom\/)?/, ''),
       description: e.description,
       mode: e.mode,
       code: e.code ?? '',
@@ -200,7 +200,7 @@ export default function CustomEndpoints() {
     const payload: Partial<CustomEndpoint> = {
       categoryName: form.categoryName.trim(),
       method: form.method,
-      path: `/custom/${slug}`,
+      path: `/${slug}`,
       description: form.description.trim(),
       mode: form.mode,
       params: form.params.filter((p) => p.name.trim()),
@@ -244,7 +244,7 @@ export default function CustomEndpoints() {
   const namedParams = form.params.filter((p) => p.name.trim());
 
   return (
-    <section className="container section">
+    <section className="container section ce-page">
       <PageHead
         eyebrow="Pages"
         title="Custom Endpoints"
@@ -306,7 +306,7 @@ export default function CustomEndpoints() {
           <label>
             Path
             <div className="ce-prefix">
-              <span>/api/custom/</span>
+              <span>/api/</span>
               <input value={form.slug} onChange={(e) => setField('slug', cleanSlug(e.target.value))} placeholder="nama-endpoint" inputMode="url" {...RAW} required />
             </div>
           </label>

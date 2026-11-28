@@ -75,7 +75,7 @@ export default function Login() {
   };
 
   return (
-    <section className="container section narrow">
+    <section className="container section narrow auth-page">
       <PageHead title={mode === 'register' ? 'Daftar' : 'Login'} desc={mode === 'register' ? 'Buat akun untuk mendapatkan API key.' : 'Masuk untuk membuka dashboard.'} />
       <form className="card form" onSubmit={submit}>
         {mode === 'register' && (

@@ -32,3 +32,21 @@
 .ce-ok { color: var(--ok, #1f7a3d); }
 .ce-bad { color: var(--err); }
 .ce-out { margin: 4px 0 0; padding: 8px; max-height: 220px; overflow: auto; background: var(--soft); border-radius: 8px; font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-word; }
+
+/* Tampilan lebih padat. Input tetap 16px di layar sentuh (lihat global.css). */
+.ce-page .h1 { font-size: 22px; }
+.ce-page .page-head p { font-size: 12px; }
+.ce-page table { font-size: 11.5px; }
+.ce-page th { font-size: 9.5px; padding: 6px 8px; }
+.ce-page td { padding: 7px 8px; }
+.ce-page .badge { font-size: 9px; padding: 1px 6px; }
+.ce-page .btn-sm { font-size: 11px; padding: 5px 8px; }
+.ce-page .icon-btn { width: 26px; height: 26px; }
+.ce-page .modal { gap: 8px; padding: 14px; }
+.ce-page .form { gap: 9px; }
+.ce-page .form label { gap: 4px; font-size: 11px; }
+.ce-page .small { font-size: 11px; }
+.ce-page .ce-code { font-size: 11.5px; min-height: 150px; }
+.ce-page .ce-out { font-size: 10.5px; }
+.ce-page .ce-param { padding: 6px; gap: 5px; }
+.ce-page .ce-test { padding: 6px; }
