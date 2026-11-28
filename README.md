@@ -29,13 +29,13 @@ curl -G http://localhost:4000/api/v1/tiktok/downloader \
 Cukup **tempel kode**. Tidak perlu edit file, tidak perlu restart.
 
 1. Login sebagai Owner (Google, email ada di `ADMIN_EMAILS`) -> menu **Custom Endpoints** -> **Add Endpoint**.
-2. Isi **Kategori**, **Method**, dan **Path** (hasilnya `/api/custom/<path>`). Mode sudah **Kode JavaScript**.
+2. Isi **Kategori**, **Method**, dan **Path** (hasilnya `/api/<path>`, mis. `v2/tiktok/downloader`). Mode sudah **Kode JavaScript**. Segment pertama tidak boleh memakai path bawaan seperti `auth` atau `v1`. Endpoint lama `/api/custom/<path>` tetap bisa dipanggil.
 3. Tempel kode kamu, atau klik salah satu tombol contoh. Klik **Jalankan tes**: hasilnya langsung tampil, dan parameter yang dipakai kode (`params.nama`) otomatis muncul sebagai kolom isian.
 4. Klik **Buat Endpoint**. Selesai: endpoint langsung aktif dan kodenya otomatis tersimpan sebagai file di folder scrape: `backend/src/scrape/custom/get_<path>.js`.
 
 Panggil seperti endpoint lain (tombol **salin cURL** ada di tabel):
 ```bash
-curl -G https://sakurasoft.my.id/api/custom/github \
+curl -G https://sakurasoft.my.id/api/github \
   -H 'X-API-Key: sk_sakura_...' --data-urlencode 'username=torvalds'
 ```
 

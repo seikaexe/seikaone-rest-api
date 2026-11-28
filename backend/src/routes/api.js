@@ -93,6 +93,6 @@ for (const e of scrapeEndpoints) {
   api[e.method.toLowerCase()](e.path, guard, wrap(handler));
 }
 
-// Endpoint kustom buatan Owner (disimpan di store, bukan di kode): path selalu diawali /custom/,
-// jadi tidak pernah bentrok dengan route di atas. Method dicocokkan di dalam handler.
-api.all('/custom/*', requireApiKey, wrap(ce.run));
+// Endpoint kustom buatan Owner (disimpan di store, bukan di kode): dipanggil di /api/<path>.
+// Route ini sengaja terakhir agar route bawaan di atas selalu menang lebih dulu.
+api.all('/*', requireApiKey, wrap(ce.run));

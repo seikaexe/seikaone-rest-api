@@ -26,9 +26,10 @@ let active = 0;
 
 /* ---------- Nama file & isi file ---------- */
 
-// /custom/tools/ping + GET -> get_tools.ping.js (titik tidak boleh ada di path, jadi nama selalu unik).
+// /v2/tools/ping + GET -> get_v2.tools.ping.js. Path /custom lama tetap didukung.
 export function fileNameFor(method, endpointPath) {
-  const name = `${String(method).toLowerCase()}_${endpointPath.replace(/^\/custom\//, '').replace(/\//g, '.')}.js`;
+  const base = endpointPath.replace(/^\/custom\//, '').replace(/^\/+/, '');
+  const name = `${String(method).toLowerCase()}_${base.replace(/\//g, '.')}.js`;
   if (!FILE_RE.test(name)) throw new AppError(400, 'VALIDATION_ERROR', 'Path tidak bisa dijadikan nama file.');
   return name;
 }
@@ -101,7 +102,7 @@ export function validateCode(raw) {
   const code = String(raw ?? '').replace(/\r\n/g, '\n');
   if (!code.trim()) throw new AppError(400, 'VALIDATION_ERROR', 'Kode wajib diisi.');
   if (code.length > MAX_CODE_CHARS) throw new AppError(400, 'VALIDATION_ERROR', `Kode terlalu panjang (maks. ${MAX_CODE_CHARS} karakter).`);
-  const { text, codeLine } = buildFileSource({ method: 'GET', path: '/custom/x', code });
+  const { text, codeLine } = buildFileSource({ method: 'GET', path: '/x', code });
   try {
     new vm.Script(`${text}\n;handler;`, { filename: 'endpoint.js' });
   } catch (e) {

@@ -13,22 +13,22 @@ const resStub = () => {
   return r;
 };
 
-test('validasi path: harus diawali /custom/', () => {
+test('validasi path: path cadangan ditolak dan path /api/<nama> diterima', () => {
   assert.throws(() => ce.createCustomEndpoint({ categoryName: 'Tes', method: 'GET', path: '/v1/hack', mode: 'static', response: {} }), (e) => e.code === 'VALIDATION_ERROR');
-  const ok = ce.createCustomEndpoint({ categoryName: 'Tes', method: 'GET', path: '/custom/halo', mode: 'static', response: { pesan: 'hai {{nama}}' } });
-  assert.equal(ok.path, '/custom/halo');
+  const ok = ce.createCustomEndpoint({ categoryName: 'Tes', method: 'GET', path: '/halo', mode: 'static', response: { pesan: 'hai {{nama}}' } });
+  assert.equal(ok.path, '/halo');
 });
 
 test('duplikat method+path ditolak', () => {
-  ce.createCustomEndpoint({ categoryName: 'A', method: 'GET', path: '/custom/dup', mode: 'static', response: {} });
-  assert.throws(() => ce.createCustomEndpoint({ categoryName: 'B', method: 'GET', path: '/custom/dup', mode: 'static', response: {} }), (e) => e.code === 'DUPLICATE');
+  ce.createCustomEndpoint({ categoryName: 'A', method: 'GET', path: '/dup', mode: 'static', response: {} });
+  assert.throws(() => ce.createCustomEndpoint({ categoryName: 'B', method: 'GET', path: '/dup', mode: 'static', response: {} }), (e) => e.code === 'DUPLICATE');
   // Method beda, path sama: boleh.
-  ce.createCustomEndpoint({ categoryName: 'B', method: 'POST', path: '/custom/dup', mode: 'static', response: {} });
+  ce.createCustomEndpoint({ categoryName: 'B', method: 'POST', path: '/dup', mode: 'static', response: {} });
 });
 
 test('mode static: param wajib divalidasi, placeholder {{..}} diganti', async () => {
   const def = ce.createCustomEndpoint({
-    categoryName: 'Sapa', method: 'GET', path: '/custom/sapa', mode: 'static',
+    categoryName: 'Sapa', method: 'GET', path: '/sapa', mode: 'static',
     params: [{ name: 'nama', in: 'query', required: true }],
     response: { pesan: 'Halo, {{nama}}!' },
   });
@@ -45,7 +45,7 @@ test('mode static: param wajib divalidasi, placeholder {{..}} diganti', async ()
 
 test('mode fetch: hasil upstream diteruskan, error upstream ditangani', async () => {
   ce.createCustomEndpoint({
-    categoryName: 'Proxy', method: 'GET', path: '/custom/proxy', mode: 'fetch',
+    categoryName: 'Proxy', method: 'GET', path: '/proxy', mode: 'fetch',
     params: [{ name: 'q', in: 'query', required: true }],
     fetch: { url: 'https://example.com/search?q={{q}}', method: 'GET' },
   });
@@ -68,7 +68,7 @@ test('mode fetch: hasil upstream diteruskan, error upstream ditangani', async ()
 });
 
 test('endpoint nonaktif atau tidak ada -> 404', async () => {
-  const def = ce.createCustomEndpoint({ categoryName: 'X', method: 'GET', path: '/custom/off', mode: 'static', response: {} });
+  const def = ce.createCustomEndpoint({ categoryName: 'X', method: 'GET', path: '/off', mode: 'static', response: {} });
   ce.updateCustomEndpoint(def.id, { enabled: false });
   await assert.rejects(run({ method: 'GET', params: ['off'], query: {}, body: {} }, resStub()), (e) => e.code === 'NOT_FOUND');
   await assert.rejects(run({ method: 'GET', params: ['tidak-ada'], query: {}, body: {} }, resStub()), (e) => e.code === 'NOT_FOUND');

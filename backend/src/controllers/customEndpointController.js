@@ -1,4 +1,4 @@
-// Endpoint kustom buatan Owner: CRUD (dashboard) + eksekusi runtime (/api/custom/*).
+// Endpoint kustom buatan Owner: CRUD (dashboard) + eksekusi runtime (/api/<path>).
 import * as ce from '../services/customEndpoints.js';
 import { plainParams } from '../services/customCode.js';
 import { AppError } from '../services/errors.js';
@@ -14,11 +14,11 @@ export const adminTest = async (req, res) => res.json(await ce.testCode(req.body
 /* ================= Publik: daftar ringkas untuk dokumentasi ================= */
 export const publicList = (_req, res) => res.json({ endpoints: ce.publicCustomEndpoints() });
 
-/* ================= Eksekusi: ALL /api/custom/* (wajib X-API-Key) ================= */
+/* ================= Eksekusi: ALL /api/<path> kustom (wajib X-API-Key) ================= */
 const UPSTREAM_TIMEOUT_MS = 10_000;
 
 export async function run(req, res) {
-  const path = `/custom/${req.params[0] || ''}`.replace(/\/+$/, '') || '/custom';
+  const path = `/${req.params[0] || ''}`.replace(/\/+$/, '') || '/';
   const def = ce.findCustomEndpoint(req.method, path);
   if (!def) throw new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan atau sedang nonaktif.');
 

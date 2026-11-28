@@ -1,5 +1,5 @@
 // Endpoint kustom yang dibuat Owner lewat dashboard (bukan lewat kode sumber aplikasi).
-// Metadata disimpan di store.js (db.customEndpoints) lalu dieksekusi runtime oleh routes/api.js (/api/custom/*).
+// Metadata disimpan di store.js (db.customEndpoints) lalu dieksekusi runtime oleh routes/api.js (/api/<path>).
 // Mode: static (JSON tetap), fetch (teruskan ke URL), code (kode JavaScript, disimpan sebagai file di folder scrape/custom).
 import { randomBytes } from 'node:crypto';
 import { getDb, save } from './store.js';
@@ -10,9 +10,20 @@ import {
 
 const METHODS = new Set(['GET', 'POST']);
 const MODES = new Set(['static', 'fetch', 'code']);
-// Path wajib diawali /custom/ agar tidak pernah bentrok dengan route bawaan.
-const PATH_RE = /^\/custom(?:\/[a-z0-9_-]+)+$/;
+const SEGMENT_RE = /^[a-z0-9_-]+$/;
+// Segment pertama ini dipakai route bawaan, jadi tidak boleh dipakai endpoint kustom.
+const RESERVED_FIRST = new Set(['auth', 'me', 'keys', 'admin', 'v1', 'docs', 'faq', 'changelog', 'plans', 'stats', 'leaderboard', 'health', 'feedback', 'status', 'tools']);
 const NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
+
+// Endpoint kustom dipanggil di /api/<path>. Path disimpan tanpa prefiks /api.
+export function normalizeEndpointPath(value) {
+  const clean = String(value ?? '').trim().toLowerCase().replace(/^\/+/, '').replace(/\/+$/, '').replace(/\/{2,}/g, '/');
+  if (!clean) throw new AppError(400, 'VALIDATION_ERROR', 'Path wajib diisi.');
+  const parts = clean.split('/');
+  if (parts.some((p) => !SEGMENT_RE.test(p))) throw new AppError(400, 'VALIDATION_ERROR', 'Path hanya boleh huruf kecil, angka, - , _ dan /.');
+  if (RESERVED_FIRST.has(parts[0])) throw new AppError(400, 'VALIDATION_ERROR', `Path /${parts[0]} adalah path cadangan aplikasi.`);
+  return `/${clean}`;
+}
 
 const genId = () => `ce_${randomBytes(6).toString('hex')}`;
 const list = () => getDb().customEndpoints;
@@ -62,11 +73,7 @@ function validate(body, { partial = false } = {}) {
     if (!METHODS.has(method)) throw new AppError(400, 'VALIDATION_ERROR', 'Method harus GET atau POST.');
     out.method = method;
   }
-  if (!partial || has('path')) {
-    const path = String(body.path || '').trim().toLowerCase();
-    if (!PATH_RE.test(path)) throw new AppError(400, 'VALIDATION_ERROR', 'Path wajib diawali /custom/ dan hanya huruf kecil, angka, - , _ (mis. /custom/cuaca).');
-    out.path = path;
-  }
+  if (!partial || has('path')) out.path = normalizeEndpointPath(body.path);
   if (!partial || has('description')) {
     out.description = String(body.description || '').trim().slice(0, 300);
   }
@@ -236,7 +243,7 @@ export async function testCode({ code, method = 'GET', values } = {}) {
   for (const [k, v] of Object.entries(values && typeof values === 'object' ? values : {})) {
     if (typeof v === 'string' && v !== '' && NAME_RE.test(k)) vals[k] = v;
   }
-  const source = buildFileSource({ method: verb, path: '/custom/tes', code: clean }).text;
+  const source = buildFileSource({ method: verb, path: '/tes', code: clean }).text;
   const t0 = Date.now();
   try {
     const { result, logs } = await runCode(source, { params: vals, query: verb === 'GET' ? vals : {}, body: verb === 'POST' ? vals : {} });

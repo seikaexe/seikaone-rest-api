@@ -27,13 +27,13 @@ const resStub = () => {
 };
 const call = async (def, { query = {}, body = {}, method = 'GET' } = {}) => {
   const res = resStub();
-  await run({ method, params: [def.path.replace('/custom/', '')], query, body }, res);
+  await run({ method, params: [def.path.replace(/^\//, '')], query, body }, res);
   return res.body;
 };
 const make = (over) => ce.createCustomEndpoint({ categoryName: 'Kode', method: 'GET', mode: 'code', ...over });
 
 test('kode ditempel -> disimpan sebagai file di folder scrape, langsung bisa dipanggil', async () => {
-  const def = make({ path: '/custom/sapa', code: 'return { pesan: `Halo ${params.nama}!` };' });
+  const def = make({ path: '/sapa', code: 'return { pesan: `Halo ${params.nama}!` };' });
   assert.equal(def.file, 'get_sapa.js');
   assert.ok(existsSync(path.join(dir, 'get_sapa.js')), 'file harus ada di folder scrape');
   assert.equal(def.code, undefined, 'isi kode tidak disimpan di db');
@@ -45,7 +45,7 @@ test('parameter terdeteksi otomatis dari kode (wajib vs opsional)', async () => 
   const byName = Object.fromEntries(found.map((p) => [p.name, p.required]));
   assert.deepEqual(byName, { q: true, hd: false, url: true, lang: false, kota: true });
 
-  const def = make({ path: '/custom/auto', code: 'return { x: params.alamat };' });
+  const def = make({ path: '/auto', code: 'return { x: params.alamat };' });
   assert.deepEqual(def.params.map((p) => [p.name, p.required, p.in]), [['alamat', true, 'query']]);
   await assert.rejects(call(def), (e) => e.code === 'VALIDATION_ERROR'); // param wajib kosong ditolak
 });
@@ -55,10 +55,10 @@ test('kode bisa fetch ke URL lain, dan melempar error jadi CODE_ERROR', async ()
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/`;
   try {
-    const def = make({ path: '/custom/ambil', code: `const r = await fetch('${url}'); const d = await r.json(); log('ok'); return { dua: d.nilai * 2 };` });
+    const def = make({ path: '/ambil', code: `const r = await fetch('${url}'); const d = await r.json(); log('ok'); return { dua: d.nilai * 2 };` });
     assert.deepEqual(await call(def), { success: true, dua: 84 });
 
-    const bad = make({ path: '/custom/gagal', code: "throw new Error('upstream rusak');" });
+    const bad = make({ path: '/gagal', code: "throw new Error('upstream rusak');" });
     await assert.rejects(call(bad), (e) => e.code === 'CODE_ERROR' && e.message.includes('upstream rusak'));
   } finally {
     server.close();
@@ -66,45 +66,45 @@ test('kode bisa fetch ke URL lain, dan melempar error jadi CODE_ERROR', async ()
 });
 
 test('sandbox: process/require tidak ada, eval ditolak, hasil array dibungkus data', async () => {
-  const def = make({ path: '/custom/cek', code: 'return { p: typeof process, r: typeof require, i: typeof import_meta };' });
+  const def = make({ path: '/cek', code: 'return { p: typeof process, r: typeof require, i: typeof import_meta };' });
   const out = await call(def);
   assert.equal(out.p, 'undefined');
   assert.equal(out.r, 'undefined');
-  await assert.rejects(call(make({ path: '/custom/ev', code: "return eval('1+1');" })), (e) => e.code === 'CODE_ERROR');
-  assert.deepEqual(await call(make({ path: '/custom/arr', code: 'return [1, 2, 3];' })), { success: true, data: [1, 2, 3] });
+  await assert.rejects(call(make({ path: '/ev', code: "return eval('1+1');" })), (e) => e.code === 'CODE_ERROR');
+  assert.deepEqual(await call(make({ path: '/arr', code: 'return [1, 2, 3];' })), { success: true, data: [1, 2, 3] });
 });
 
 test('loop tak berujung dihentikan (server tidak membeku)', async () => {
-  const sync = make({ path: '/custom/loop', code: 'while (true) {}' });
+  const sync = make({ path: '/loop', code: 'while (true) {}' });
   await assert.rejects(call(sync), (e) => e.code === 'CODE_TIMEOUT');
-  const async_ = make({ path: '/custom/tunggu', code: 'await new Promise((r) => setTimeout(r, 60000)); return {};' });
+  const async_ = make({ path: '/tunggu', code: 'await new Promise((r) => setTimeout(r, 60000)); return {};' });
   await assert.rejects(call(async_), (e) => e.code === 'CODE_TIMEOUT');
 });
 
 test('salah ketik ditolak saat simpan, lengkap dengan nomor baris kode', () => {
   const code = 'const a = 1;\nconst b = ;\nreturn { a };';
-  assert.throws(() => make({ path: '/custom/salah', code }), (e) => e.code === 'VALIDATION_ERROR' && /baris 2/.test(e.message));
-  assert.throws(() => make({ path: '/custom/kosong', code: '   ' }), (e) => e.code === 'VALIDATION_ERROR');
+  assert.throws(() => make({ path: '/salah', code }), (e) => e.code === 'VALIDATION_ERROR' && /baris 2/.test(e.message));
+  assert.throws(() => make({ path: '/kosong', code: '   ' }), (e) => e.code === 'VALIDATION_ERROR');
 });
 
 test('edit: ubah kode menimpa file; ganti path memindahkan file; hapus menghapus file', async () => {
-  const def = make({ path: '/custom/ubah', code: 'return { v: 1 };' });
+  const def = make({ path: '/ubah', code: 'return { v: 1 };' });
   const code2 = '// komentar\nreturn { v: 2 };';
   ce.updateCustomEndpoint(def.id, { code: code2 });
   assert.deepEqual(await call(def), { success: true, v: 2 });
   assert.equal(readEditableCode('get_ubah.js'), code2, 'form edit menampilkan kode apa adanya');
 
-  const moved = ce.updateCustomEndpoint(def.id, { path: '/custom/baru/ubah' });
+  const moved = ce.updateCustomEndpoint(def.id, { path: '/baru/ubah' });
   assert.equal(moved.file, 'get_baru.ubah.js');
   assert.ok(!existsSync(path.join(dir, 'get_ubah.js')));
-  assert.match(readFileSync(path.join(dir, 'get_baru.ubah.js'), 'utf8'), /GET \/api\/custom\/baru\/ubah/);
+  assert.match(readFileSync(path.join(dir, 'get_baru.ubah.js'), 'utf8'), /GET \/api\/baru\/ubah/);
 
   ce.deleteCustomEndpoint(def.id);
   assert.ok(!existsSync(path.join(dir, 'get_baru.ubah.js')));
 });
 
 test('file diedit langsung di folder scrape -> langsung berlaku tanpa restart', async () => {
-  const def = make({ path: '/custom/manual', code: 'return { v: 1 };' });
+  const def = make({ path: '/manual', code: 'return { v: 1 };' });
   const file = path.join(dir, def.file);
   writeFileSync(file, `${readFileSync(file, 'utf8').replace('v: 1', 'v: 99')}`);
   assert.deepEqual(await call(def), { success: true, v: 99 });
@@ -112,13 +112,13 @@ test('file diedit langsung di folder scrape -> langsung berlaku tanpa restart', 
 
 test('kode berbentuk fungsi lengkap `async function handler` dipakai apa adanya', async () => {
   const code = 'async function handler({ params }) {\n  return { eko: params.x };\n}';
-  const def = make({ path: '/custom/lengkap', params: [{ name: 'x', in: 'query' }], code });
+  const def = make({ path: '/lengkap', params: [{ name: 'x', in: 'query' }], code });
   assert.deepEqual(await call(def, { query: { x: 'hai' } }), { success: true, eko: 'hai' });
   assert.equal(readEditableCode(def.file), code);
 });
 
 test('POST: body JSON masuk ke params, admin list memuat kode, tes kode memberi hasil + deteksi param', async () => {
-  const def = make({ path: '/custom/kirim', method: 'POST', code: 'return { total: Number(params.a) + Number(params.b) };' });
+  const def = make({ path: '/kirim', method: 'POST', code: 'return { total: Number(params.a) + Number(params.b) };' });
   assert.deepEqual(def.params.map((p) => p.in), ['body', 'body']);
   assert.deepEqual(await call(def, { method: 'POST', body: { a: 2, b: 3 } }), { success: true, total: 5 });
 
@@ -139,7 +139,7 @@ test('POST: body JSON masuk ke params, admin list memuat kode, tes kode memberi 
 });
 
 test('endpoint nonaktif tidak bisa dipanggil', async () => {
-  const def = make({ path: '/custom/mati', code: 'return {};' });
+  const def = make({ path: '/mati', code: 'return {};' });
   ce.updateCustomEndpoint(def.id, { enabled: false });
   await assert.rejects(call(def), (e) => e.code === 'NOT_FOUND');
 });
