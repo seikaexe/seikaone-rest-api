@@ -4,8 +4,10 @@ import { randomBytes } from 'node:crypto';
 import { env } from '../config/env.js';
 import { AppError } from './errors.js';
 import { applyInPlace, canon, createGithubRemote, merge3 } from './githubDb.js';
+import { createNekoRemote } from './nekoDb.js';
 
 // Penyimpanan data. Tiga mode:
+//  - neko   : NekoDB (@nekodb/client, NEKODB_HOST). Logikanya sama dengan mode github (satu dokumen per koleksi).
 //  - github : repo GitHub privat (GITHUB_DB_TOKEN). Persisten dan dipakai bersama semua instance (Vercel/Docker).
 //  - file   : satu file db.json di DATA_DIR (lokal / Docker dengan volume).
 //  - memory : tanpa disk (DATA_DIR=memory, dipakai tes).
@@ -42,7 +44,9 @@ export function createStore(cfg) {
     return { ...f, ...parsed, meta: { ...f.meta, ...(parsed.meta ?? {}) }, settings: { planPrices: {}, ...(parsed.settings ?? {}) } };
   }
 
-  const db = mode === 'github' ? fresh() : loadFile();
+  const remoteMode = mode === 'github' || mode === 'neko';
+  const label = mode === 'neko' ? 'NekoDB' : 'GitHub';
+  const db = remoteMode ? fresh() : loadFile();
   let timer = null;
 
   function flushFileNow() {
@@ -56,7 +60,7 @@ export function createStore(cfg) {
 
   /* ---------------- mode github ---------------- */
   const gh = cfg.github ?? {};
-  const remote = mode === 'github' ? (cfg.remote ?? createGithubRemote(gh)) : null;
+  const remote = remoteMode ? (cfg.remote ?? (mode === 'neko' ? createNekoRemote(cfg.neko ?? {}) : createGithubRemote(gh))) : null;
   const ttl = gh.syncTtlMs ?? 4000;
   const softMs = gh.softFlushMs ?? 20_000;
   const fileOf = (key) => `${key}.json`;
@@ -64,7 +68,7 @@ export function createStore(cfg) {
   const base = {}; // key -> teks kanonik versi remote terakhir yang kita ketahui
   const shas = {}; // key -> sha file di remote (null = belum ada)
   let loadedPromise = null;
-  let loaded = mode !== 'github';
+  let loaded = !remoteMode;
   let listEtag = null;
   let lastSyncAt = 0;
   let syncing = null;
@@ -184,15 +188,15 @@ export function createStore(cfg) {
   // `soft`: perubahan pemakaian (counter/log) yang boleh ditunda; selain itu langsung ditulis.
   function save({ soft: isSoft = false } = {}) {
     if (!persistent) return;
-    if (mode === 'github') { if (isSoft) soft = true; else hard = true; return; }
+    if (remoteMode) { if (isSoft) soft = true; else hard = true; return; }
     if (timer) return;
     // Tulis ditunda 250ms agar banyak request tidak menulis disk berkali-kali.
     timer = setTimeout(() => { timer = null; try { flushFileNow(); } catch (e) { stderr('gagal menulis:', e.message); } }, 250);
     timer.unref?.();
   }
 
-  const flush = () => (mode === 'github' ? flushGithub() : Promise.resolve(flushFileNow()));
-  const sync = (minAgeMs) => (mode === 'github' ? ensureLoaded().then(() => syncGithub(minAgeMs)) : Promise.resolve());
+  const flush = () => (remoteMode ? flushGithub() : Promise.resolve(flushFileNow()));
+  const sync = (minAgeMs) => (remoteMode ? ensureLoaded().then(() => syncGithub(minAgeMs)) : Promise.resolve());
   // Dipanggil saat kunci/token tidak ditemukan: mungkin dibuat instance lain beberapa detik lalu.
   const refresh = () => sync(1000);
 
@@ -203,7 +207,7 @@ export function createStore(cfg) {
   }
 
   function middleware(req, res, next) {
-    if (mode !== 'github' || req.method === 'OPTIONS' || req.path === '/health') return next();
+    if (!remoteMode || req.method === 'OPTIONS' || req.path === '/health') return next();
     ensureLoaded().then(() => syncGithub()).then(() => {
       const end = res.end;
       res.locals.dbPatched = true;
@@ -216,13 +220,13 @@ export function createStore(cfg) {
         })().then(
           () => end.apply(res, args),
           (e) => {
-            stderr('gagal menyimpan ke GitHub:', e.message);
+            stderr(`gagal menyimpan ke ${label}:`, e.message);
             if (res.statusCode < 400 && !res.headersSent) {
               res.statusCode = 503;
               res.removeHeader('Content-Length');
               res.removeHeader('ETag');
               res.setHeader('Content-Type', 'application/json; charset=utf-8');
-              return end.call(res, JSON.stringify({ error: { code: 'STORAGE_UNAVAILABLE', message: 'Penyimpanan data (GitHub) bermasalah, perubahan belum tersimpan. Coba lagi sebentar.' } }));
+              return end.call(res, JSON.stringify({ error: { code: 'STORAGE_UNAVAILABLE', message: `Penyimpanan data (${label}) bermasalah, perubahan belum tersimpan. Coba lagi sebentar.` } }));
             }
             end.apply(res, args);
           },
@@ -234,14 +238,14 @@ export function createStore(cfg) {
       });
       next();
     }, (e) => {
-      stderr('tidak bisa memuat data dari GitHub:', e.message);
-      next(new AppError(503, 'STORAGE_UNAVAILABLE', 'Penyimpanan data (GitHub) tidak bisa dihubungi. Periksa GITHUB_DB_TOKEN dan GITHUB_DB_REPO, lalu coba lagi.'));
+      stderr(`tidak bisa memuat data dari ${label}:`, e.message);
+      next(new AppError(503, 'STORAGE_UNAVAILABLE', `Penyimpanan data (${label}) tidak bisa dihubungi. Periksa konfigurasi database, lalu coba lagi.`));
     });
   }
 
-  if (mode === 'github') {
+  if (remoteMode) {
     ensureLoaded().then(
-      () => console.log(`[store] GitHub aktif: ${gh.repo}/${gh.dir || '.'}`),
+      () => console.log(`[store] ${label} aktif${mode === 'github' ? `: ${gh.repo}/${gh.dir || '.'}` : ''}`),
       (e) => stderr('gagal memuat data awal dari GitHub:', e.message),
     );
     // Server yang hidup terus: tulis perubahan pemakaian yang tertunda.
@@ -255,12 +259,12 @@ export function createStore(cfg) {
   return { mode, getDb: () => db, save, flush, flushNow, sync, refresh, ensureLoaded, middleware, beforeEnd, _internals: { base, shas } };
 }
 
-const mode = env.dataDir === 'memory' ? 'memory' : env.githubDb.token ? 'github' : 'file';
+const mode = env.dataDir === 'memory' ? 'memory' : env.nekoDb.host ? 'neko' : env.githubDb.token ? 'github' : 'file';
 if (mode === 'file' && process.env.VERCEL) {
-  console.warn('[store] PERINGATAN: GITHUB_DB_TOKEN belum diisi. Di Vercel data hanya di /tmp dan HILANG saat instance berganti (akun, API key, sesi login). Isi GITHUB_DB_TOKEN.');
+  console.warn('[store] PERINGATAN: NEKODB_HOST / GITHUB_DB_TOKEN belum diisi. Di Vercel data hanya di /tmp dan HILANG saat instance berganti (akun, API key, sesi login). Isi NEKODB_HOST (+USERNAME/PASSWORD) atau GITHUB_DB_TOKEN.');
 }
 
-const store = createStore({ mode, dir: env.dataDir, github: env.githubDb });
+const store = createStore({ mode, dir: env.dataDir, github: env.githubDb, neko: env.nekoDb });
 
 export const storageMode = store.mode;
 export const getDb = store.getDb;

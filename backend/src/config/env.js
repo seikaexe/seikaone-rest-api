@@ -65,6 +65,12 @@ export const env = {
   },
   // Database di repo GitHub privat (Contents API). Aktif bila GITHUB_DB_TOKEN diisi (fine-grained token, izin Contents: read & write
   // khusus repo database). Tanpa token: file lokal (DATA_DIR) seperti sebelumnya, TIDAK persisten di Vercel.
+  // NekoDB (@nekodb/client). Aktif bila NEKODB_HOST diisi; lebih diutamakan daripada GitHub.
+  nekoDb: {
+    host: (process.env.NEKODB_HOST || '').trim(),
+    username: process.env.NEKODB_USERNAME || '',
+    password: process.env.NEKODB_PASSWORD || '',
+  },
   githubDb: {
     token: process.env.GITHUB_DB_TOKEN || '',
     repo: (process.env.GITHUB_DB_REPO || 'seikaexe/seikaone-database').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/^\/+|\/+$/g, ''),

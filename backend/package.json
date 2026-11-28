@@ -9,8 +9,11 @@
     "start": "node src/server.js",
     "test": "node --import ./test-setup.mjs --test"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
+    "@nekodb/client": "^1.1.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",

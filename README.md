@@ -166,3 +166,17 @@ Akun, API key, log, paket, order, custom endpoint (termasuk kodenya) disimpan se
 3. Repo boleh kosong. File dibuat otomatis saat pertama jalan. Jangan mengedit file `data/*.json` dengan tangan saat server berjalan.
 
 Cara kerjanya: sebelum tiap request data dicocokkan dengan GitHub (cek ETag, murah); perubahan penting (daftar, API key, paket, endpoint) ditulis ke GitHub sebelum respons dikirim, dan klien menerima 503 `STORAGE_UNAVAILABLE` bila gagal menyimpan. Counter pemakaian dan log hanya ditulis tiap `DB_SOFT_FLUSH_MS`, jadi kuota bisa meleset sedikit bila server mati mendadak. Dua instance yang menulis bersamaan digabung per record/field, bukan saling menimpa. Batas GitHub: sekitar 5.000 request API/jam (304 tidak dihitung) dan penulisan konten 500/jam; pemakaian normal jauh di bawahnya.
+
+
+## Database NekoDB
+
+Isi `NEKODB_HOST`, `NEKODB_USERNAME`, `NEKODB_PASSWORD` (klien: `@nekodb/client`). Data disimpan di koleksi `sakura_store`
+(satu dokumen per koleksi data), dengan logika yang sama seperti mode GitHub: sinkron sebelum request, perubahan penting
+ditulis sebelum respons (gagal = 503), konflik antar instance di-merge. Prioritas: NekoDB > GitHub > file lokal.
+
+## Google OAuth tidak jalan?
+
+Penyebab yang paling sering: (1) *Authorized redirect URI* di Google Cloud Console harus persis
+`<PUBLIC_API_URL>/api/auth/google/callback`; (2) `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` harus diisi di Vercel;
+(3) `FRONTEND_URL` harus domain frontend. Cookie state kini ditandatangani `SESSION_SECRET`/secret database yang dibagi
+semua instance, sehingga tidak lagi `GOOGLE_STATE_INVALID` saat callback ditangani instance lain.

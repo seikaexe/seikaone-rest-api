@@ -18,7 +18,7 @@ export const googleEnabled = () => Boolean(env.google.clientId && env.google.cli
 
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 const sha256b64u = (s) => createHash('sha256').update(s).digest('base64url');
-const sign = (payload) => createHmac('sha256', getDb().meta.secret).update(`oauth.${payload}`).digest('base64url');
+const sign = (payload) => createHmac('sha256', env.sessionSecret || getDb().meta.secret).update(`oauth.${payload}`).digest('base64url');
 const safeEqual = (a, b) => {
   const x = Buffer.from(String(a));
   const y = Buffer.from(String(b));
