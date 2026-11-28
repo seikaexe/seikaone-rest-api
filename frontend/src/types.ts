@@ -22,7 +22,6 @@ export interface Plan {
   features: PlanFeature[];
   dailyLimit: number;
   perMinute: number | null;
-  alightDaily: number | null;
   maxKeys: number;
   highlighted?: boolean;
 }
@@ -109,6 +108,7 @@ export interface LeaderRow { rank: number; name: string; plan: string; owner: bo
 export interface FeedbackItem { id: number; message: string; rating: number | null; at: string }
 
 // Endpoint kustom buatan Owner (Custom Endpoints): kategori, path, dan cara merespons dibuat dari dashboard.
+export interface CustomCategory { id: string; name: string; builtin: boolean; count: number }
 export interface CustomEndpointParam { name: string; in: 'query' | 'body'; required: boolean; type: string; placeholder?: string }
 export interface CustomEndpoint {
   id: string;

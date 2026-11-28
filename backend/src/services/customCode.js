@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { AppError } from './errors.js';
+import { getDb, storageMode } from './store.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WORKER_URL = new URL('./customCodeWorker.js', import.meta.url);
@@ -53,28 +54,48 @@ export function buildFileSource({ method, path: endpointPath, code }) {
 
 // Kode yang ditampilkan lagi di form edit (tanpa pembungkus buatan kita).
 export function readEditableCode(file) {
-  const text = readFileSync(filePath(file), 'utf8');
+  const text = readSource(file);
   const rest = text.replace(/^(?:\/\/[^\n]*\n)+\n?/, '');
   if (rest.startsWith(WRAP_OPEN) && rest.endsWith('\n}\n')) return rest.slice(WRAP_OPEN.length, -3);
   return rest.trimEnd();
 }
 
+// Salinan kode juga disimpan di database (db.codeFiles), karena di Vercel folder lokal hilang saat instance berganti.
+// Mode GitHub: database yang jadi sumber. Mode lain: file lokal (boleh diedit langsung), database sebagai cadangan.
+const dbCopy = (file) => getDb().codeFiles?.[file];
+const setDbCopy = (file, text) => { (getDb().codeFiles ??= {})[file] = text; };
+const dropDbCopy = (file) => { if (getDb().codeFiles) delete getDb().codeFiles[file]; };
+
 export const readSource = (file) => {
+  const stored = dbCopy(file);
+  if (storageMode === 'github' && typeof stored === 'string') return stored;
   try {
     return readFileSync(filePath(file), 'utf8');
   } catch (e) {
     if (e instanceof AppError) throw e;
+    if (typeof stored === 'string') return stored;
     throw new AppError(500, 'CODE_MISSING', `File kode tidak ditemukan: scrape/custom/${file}`);
   }
 };
 
+// Tulis file lokal sebisanya (bisa gagal di filesystem read-only); database tetap menyimpan salinannya.
+function writeLocal(file, text) {
+  try {
+    mkdirSync(customDir(), { recursive: true });
+    const target = filePath(file);
+    const tmp = `${target}.tmp`;
+    writeFileSync(tmp, text, { mode: 0o600 });
+    renameSync(tmp, target);
+  } catch (e) {
+    if (storageMode !== 'github') throw e;
+  }
+}
+
 export function writeCodeFile({ method, path: endpointPath, code }) {
   const file = fileNameFor(method, endpointPath);
-  mkdirSync(customDir(), { recursive: true });
-  const target = filePath(file);
-  const tmp = `${target}.tmp`;
-  writeFileSync(tmp, buildFileSource({ method, path: endpointPath, code }).text, { mode: 0o600 });
-  renameSync(tmp, target);
+  const text = buildFileSource({ method, path: endpointPath, code }).text;
+  writeLocal(file, text);
+  setDbCopy(file, text);
   return file;
 }
 
@@ -83,13 +104,14 @@ export function moveCodeFile(oldFile, { method, path: endpointPath }) {
   const file = fileNameFor(method, endpointPath);
   if (file === oldFile) return file;
   const text = readSource(oldFile).replace(/^\/\/ SakuraApis endpoint kode:[^\n]*/, `// SakuraApis endpoint kode: ${method} /api${endpointPath}`);
-  mkdirSync(customDir(), { recursive: true });
-  writeFileSync(filePath(file), text, { mode: 0o600 });
+  writeLocal(file, text);
+  setDbCopy(file, text);
   removeCodeFile(oldFile);
   return file;
 }
 
 export function removeCodeFile(file) {
+  dropDbCopy(file);
   try {
     if (file && existsSync(filePath(file))) unlinkSync(filePath(file));
   } catch { /* file sudah tidak ada: abaikan */ }

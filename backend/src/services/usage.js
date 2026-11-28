@@ -4,6 +4,10 @@ const MAX_LOGS = 5000;
 const HOURS_KEPT = 48;
 const DAYS_KEPT = 35;
 
+// ID log unik lintas instance (waktu*1000 + urutan), supaya dua instance tidak membuat id yang sama.
+let logSeq = 0;
+const nextLogId = () => Date.now() * 1000 + (logSeq++ % 1000);
+
 export const dayKey = (d = new Date()) => d.toISOString().slice(0, 10); // UTC
 export const hourKey = (d = new Date()) => d.toISOString().slice(0, 13); // UTC, YYYY-MM-DDTHH
 
@@ -52,9 +56,9 @@ export function completeUsage({ user, key, method, route, status, ms, slot }) {
   key.total = (key.total ?? 0) + 1;
   key.lastUsedAt = new Date().toISOString();
   const db = getDb();
-  db.logs.push({ id: db.logs.length ? db.logs[db.logs.length - 1].id + 1 : 1, userId: user.id, keyId: key.id, keyPrefix: key.prefix, method, route, status, ms: Math.round(ms * 10) / 10, at: new Date().toISOString() });
+  db.logs.push({ id: nextLogId(), userId: user.id, keyId: key.id, keyPrefix: key.prefix, method, route, status, ms: Math.round(ms * 10) / 10, at: new Date().toISOString() });
   if (db.logs.length > MAX_LOGS) db.logs.splice(0, db.logs.length - MAX_LOGS);
-  save();
+  save({ soft: true }); // pemakaian: ditulis ke database berkala, bukan satu commit per request
 }
 
 export function trafficLast24h(user) {
@@ -98,16 +102,3 @@ export function minuteTake(user, limit, now = Date.now()) {
 }
 
 export const _resetMinute = () => minuteBuckets.clear();
-
-// ---- Sub-limit harian per fitur (mis. Alight Motion), UTC ----
-export function featureCount(user, feature) {
-  return ensureUsage(user).features?.[dayKey()]?.[feature] ?? 0;
-}
-
-export function featureTake(user, feature) {
-  const u = ensureUsage(user);
-  u.features ??= {};
-  const day = dayKey();
-  (u.features[day] ??= {})[feature] = (u.features[day][feature] ?? 0) + 1;
-  prune(u.features, DAYS_KEPT);
-}

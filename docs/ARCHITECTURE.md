@@ -1,6 +1,6 @@
 # Arsitektur SakuraApis
 
-- `shared/catalog.json` — docs, FAQ, changelog, dan paket (`plans`: limit harian/menit, sub-limit Alight, batas key, harga per periode; plus `planCompare`, `planFaq`, `addons`).
+- `shared/catalog.json` — docs, FAQ, changelog, dan paket (`plans`: limit harian/menit, batas key, harga per periode; plus `planCompare`, `planFaq`, `addons`).
 - `backend/` — Express.
   - `services/store.js`: penyimpanan satu file JSON (`DATA_DIR/db.json`: users, keys, logs, feedback). Cukup untuk satu instance; ganti modul ini untuk pindah ke database.
   - `services/auth.js`: hash password (scrypt) dan token sesi bertanda tangan HMAC (30 hari).

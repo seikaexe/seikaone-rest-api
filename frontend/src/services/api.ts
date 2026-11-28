@@ -1,16 +1,28 @@
 import type {
-  AuthResult, ChangelogEntry, CustomEndpoint, CustomEndpointTestResult, Dashboard, DocsPayload, FeedbackItem, KeyRecord, LeaderRow, LogItem,
+  AuthResult, ChangelogEntry, CustomCategory, CustomEndpoint, CustomEndpointTestResult, Dashboard, DocsPayload, FeedbackItem, KeyRecord, LeaderRow, LogItem,
   Order, Plan, PlansPayload, StatsPayload, User,
 } from '../types';
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
 const TOKEN_KEY = 'sakuraapis_token';
+const USER_KEY = 'sakuraapis_user';
 
 export const tokenStore = {
   get: () => { try { return localStorage.getItem(TOKEN_KEY); } catch { return null; } },
   set: (t: string) => { try { localStorage.setItem(TOKEN_KEY, t); } catch { /* storage diblokir */ } },
-  clear: () => { try { localStorage.removeItem(TOKEN_KEY); } catch { /* storage diblokir */ } },
+  clear: () => { try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(USER_KEY); } catch { /* storage diblokir */ } },
 };
+
+// Salinan profil terakhir: halaman langsung tampil saat dimuat ulang, tanpa menunggu server (server tetap memverifikasi).
+export const userCache = {
+  get: (): User | null => { try { const v = localStorage.getItem(USER_KEY); return v ? (JSON.parse(v) as User) : null; } catch { return null; } },
+  set: (u: User) => { try { localStorage.setItem(USER_KEY, JSON.stringify(u)); } catch { /* storage diblokir */ } },
+};
+
+// Dipanggil bila server menolak sesi (401 UNAUTHORIZED) dan percobaan ulang juga gagal. AuthProvider memutuskan apakah benar-benar logout.
+let onUnauthorized: (() => void) | null = null;
+export const setUnauthorizedHandler = (fn: (() => void) | null) => { onUnauthorized = fn; };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export class ApiError extends Error {
   status: number;
@@ -24,7 +36,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSignal): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSignal, retried = false): Promise<T> {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), 15_000);
   signal?.addEventListener('abort', () => timeout.abort());
@@ -39,7 +51,18 @@ async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSi
     let json: any = null;
     try { json = text ? JSON.parse(text) : null; } catch { /* body bukan JSON */ }
     if (!res.ok) {
-      throw new ApiError(res.status, json?.error?.code ?? 'HTTP_ERROR', json?.error?.message ?? `Permintaan gagal (${res.status}).`, json?.error?.details);
+      const err = new ApiError(res.status, json?.error?.code ?? 'HTTP_ERROR', json?.error?.message ?? `Permintaan gagal (${res.status}).`, json?.error?.details);
+      // 401 sesi saat sedang login bisa sementara (instance server baru bangun / data belum sinkron): coba sekali lagi
+      // sebelum menganggap sesi habis. /auth/me diverifikasi sendiri oleh AuthProvider.
+      if (res.status === 401 && err.code === 'UNAUTHORIZED' && token && path !== '/auth/me') {
+        if (!retried && !signal?.aborted) {
+          clearTimeout(timer);
+          await sleep(700);
+          return request<T>(path, init, signal, true);
+        }
+        onUnauthorized?.();
+      }
+      throw err;
     }
     return json as T;
   } catch (e) {
@@ -91,7 +114,7 @@ export const api = {
   feedback: (s?: AbortSignal) => request<{ feedback: FeedbackItem[] }>('/feedback', {}, s),
   sendFeedback: (message: string, rating?: number) => post<{ feedback: FeedbackItem }>('/feedback', { message, ...(rating ? { rating } : {}) }),
   // endpoint kustom (khusus Owner)
-  customEndpoints: (s?: AbortSignal) => request<{ endpoints: CustomEndpoint[] }>('/admin/custom-endpoints', {}, s),
+  customEndpoints: (s?: AbortSignal) => request<{ endpoints: CustomEndpoint[]; categories: CustomCategory[] }>('/admin/custom-endpoints', {}, s),
   createCustomEndpoint: (b: Partial<CustomEndpoint>) => post<{ endpoint: CustomEndpoint }>('/admin/custom-endpoints', b),
   updateCustomEndpoint: (id: string, b: Partial<CustomEndpoint>) => post<{ endpoint: CustomEndpoint }>(`/admin/custom-endpoints/${encodeURIComponent(id)}`, b, 'PUT'),
   testCustomEndpoint: (b: { code: string; method: 'GET' | 'POST'; values: Record<string, string> }) => post<CustomEndpointTestResult>('/admin/custom-endpoints/test', b),

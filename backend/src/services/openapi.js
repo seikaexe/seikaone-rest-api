@@ -1,15 +1,15 @@
-import { scrapeEndpoints } from '../scrape/endpoints.js';
+import { endpointCategories } from './endpointCatalog.js';
 
-// OpenAPI 3.1 dibangkitkan dari scrape/endpoints.js: hanya endpoint scraper.
+// OpenAPI 3.1 dibangkitkan dari katalog endpoint (bawaan + kustom aktif).
 export function buildOpenApi(serverUrl = 'https://sakurasoft.my.id') {
   const paths = {};
-  for (const e of scrapeEndpoints) {
-    const path = `/api${e.path}`;
+  for (const cat of endpointCategories()) for (const e of cat.endpoints) {
+    const path = e.path;
     const query = e.params.filter((p) => p.in === 'query');
     const bodyParams = e.params.filter((p) => p.in === 'body');
     const op = {
       summary: e.description,
-      tags: [e.category],
+      tags: [cat.id],
       security: [{ ApiKey: [] }],
       ...(query.length ? { parameters: query.map((p) => ({ name: p.name, in: 'query', required: !!p.required, schema: { type: 'string' } })) } : {}),
       ...(bodyParams.length

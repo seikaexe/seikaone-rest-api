@@ -2,13 +2,12 @@ import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import * as c from '../controllers/apiController.js';
 import * as a from '../controllers/accountController.js';
-import * as am from '../controllers/alightMotionController.js';
 import * as tt from '../controllers/tiktokController.js';
 import * as g from '../controllers/googleAuthController.js';
 import * as ce from '../controllers/customEndpointController.js';
 import * as pay from '../controllers/paymentController.js';
 import { scrapeEndpoints } from '../scrape/endpoints.js';
-import { requireAdmin, requireApiKey, requireApiKeyFor, requireSession } from '../middleware/auth.js';
+import { requireAdmin, requireApiKey, requireSession } from '../middleware/auth.js';
 
 const authLimiter = rateLimit({
   windowMs: 60_000,
@@ -85,12 +84,11 @@ api.get('/v1/me', requireApiKey, a.keyInfo); // info kuota untuk key ini (fungsi
 // Endpoint scraper (wajib X-API-Key; kuota sesuai paket, Owner tanpa batas)
 // Daftar route ada di scrape/endpoints.js (folder scrape/); hanya route ini yang dihitung sebagai endpoint.
 // ============================================================
-const scrapeHandlers = { alightSend: am.send, alightVerify: am.verify, tiktok: tt.downloadHandler };
+const scrapeHandlers = { tiktok: tt.downloadHandler };
 for (const e of scrapeEndpoints) {
   const handler = scrapeHandlers[e.handler];
   if (!handler) throw new Error(`Handler scraper tidak dikenal: ${e.handler}`);
-  const guard = e.feature ? requireApiKeyFor(e.feature) : requireApiKey;
-  api[e.method.toLowerCase()](e.path, guard, wrap(handler));
+  api[e.method.toLowerCase()](e.path, requireApiKey, wrap(handler));
 }
 
 // Endpoint kustom buatan Owner (disimpan di store, bukan di kode): dipanggil di /api/<path>.

@@ -43,7 +43,7 @@ const abs = (u, base) => {
 };
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
 
-// Bentuk respons tikwm: { code: 0, msg, data: { id, title, play, hdplay, wmplay, music_info, author, images, ... } }
+// Bentuk respons tikwm: { code: 0, msg, data: { id, title, play, wmplay, music_info, author, images, ... } }
 export function parseProvider(json, base = env.tiktok.providerUrl) {
   if (!json || typeof json !== 'object') throw new AppError(502, 'UPSTREAM_ERROR', 'Respons provider TikTok tidak dikenali.');
   if (json.code !== 0 || !json.data) {
@@ -72,7 +72,6 @@ export function parseProvider(json, base = env.tiktok.providerUrl) {
     stats: { plays: num(d.play_count), likes: num(d.digg_count), comments: num(d.comment_count), shares: num(d.share_count), downloads: num(d.download_count) },
     media: {
       video: abs(d.play, base),
-      videoHd: abs(d.hdplay, base),
       videoWatermark: abs(d.wmplay, base),
       images,
       audio: abs(m.play || d.music, base),
@@ -81,11 +80,11 @@ export function parseProvider(json, base = env.tiktok.providerUrl) {
   };
 }
 
-export async function download(url, { fetchImpl = fetch, providerUrl = env.tiktok.providerUrl, hd = true, minGap = MIN_GAP_MS } = {}) {
+export async function download(url, { fetchImpl = fetch, providerUrl = env.tiktok.providerUrl, minGap = MIN_GAP_MS } = {}) {
   const target = normalizeUrl(url);
   const api = new URL(providerUrl);
   api.searchParams.set('url', target);
-  api.searchParams.set('hd', hd ? '1' : '0');
+  api.searchParams.set('hd', '0'); // tanpa HD: hanya video standar
   await gate(minGap);
   let res;
   try {

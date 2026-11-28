@@ -1,4 +1,4 @@
-import { scrapeEndpoints, scrapeCategories } from '../scrape/endpoints.js';
+import { categoryCount, endpointCount } from '../services/endpointCatalog.js';
 import { z } from 'zod';
 import { getDb, save } from '../services/store.js';
 import { AppError } from '../services/errors.js';
@@ -70,8 +70,8 @@ export const dashboard = (req, res) => {
   const recent = mine.slice(-8).reverse();
   const latencySample = mine.slice(-100);
   res.json({
-    totalEndpoints: scrapeEndpoints.length,
-    categories: scrapeCategories().length,
+    totalEndpoints: endpointCount(),
+    categories: categoryCount(),
     todayRequests: todayCount(req.user),
     dailyLimit: q.limit, // null = tanpa batas (admin)
     unlimited: q.unlimited,

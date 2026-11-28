@@ -63,15 +63,23 @@ export const env = {
     // Batas memakai ulang tagihan yang sama saat user klik beli lagi. Kedaluwarsa invoice sebenarnya ditentukan gateway.
     orderTtlMinutes: num(process.env.PAY_ORDER_TTL_MINUTES, 30),
   },
+  // Database di repo GitHub privat (Contents API). Aktif bila GITHUB_DB_TOKEN diisi (fine-grained token, izin Contents: read & write
+  // khusus repo database). Tanpa token: file lokal (DATA_DIR) seperti sebelumnya, TIDAK persisten di Vercel.
+  githubDb: {
+    token: process.env.GITHUB_DB_TOKEN || '',
+    repo: (process.env.GITHUB_DB_REPO || 'seikaexe/seikaone-database').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/^\/+|\/+$/g, ''),
+    branch: process.env.GITHUB_DB_BRANCH || '', // kosong = branch default repo
+    dir: (process.env.GITHUB_DB_DIR ?? 'data').replace(/^\/+|\/+$/g, ''),
+    apiUrl: process.env.GITHUB_API_URL || 'https://api.github.com',
+    // Selama jeda ini request tidak mengecek GitHub lagi (cek berikutnya murah: 304 tidak dihitung rate limit).
+    syncTtlMs: num(process.env.DB_SYNC_TTL_MS, 4_000),
+    // Pemakaian (counter, log) hanya ditulis ke GitHub paling sering sekali per jeda ini; perubahan penting (akun, key, paket) langsung.
+    softFlushMs: num(process.env.DB_SOFT_FLUSH_MS, 20_000),
+  },
   cookieSecure: publicApiUrl.startsWith('https://'),
   tiktok: {
     providerUrl: process.env.TIKTOK_PROVIDER_URL || 'https://www.tikwm.com/api/',
     timeoutMs: num(process.env.TIKTOK_TIMEOUT_MS, 15_000),
-  },
-  alight: {
-    apiKey: process.env.ALIGHT_API_KEY || '',
-    timeoutMs: num(process.env.ALIGHT_TIMEOUT_MS, 15_000),
-    sendCooldownMs: num(process.env.ALIGHT_SEND_COOLDOWN_MS, 60_000),
   },
 };
 

@@ -7,8 +7,8 @@ import { record, snapshot } from '../src/services/statsService.js';
 import { buildOpenApi } from '../src/services/openapi.js';
 
 test('endpoint = hanya modul di folder scrape', () => {
-  assert.equal(scrapeEndpoints.length, 3);
-  assert.equal(scrapeCategories().length, 2);
+  assert.equal(scrapeEndpoints.length, 1);
+  assert.equal(scrapeCategories().length, 1);
   for (const e of scrapeEndpoints) {
     assert.ok(existsSync(fileURLToPath(new URL(`../src/scrape/${e.module}.js`, import.meta.url))), `modul scrape/${e.module}.js ada`);
     assert.ok(scrapeRouteKeys.has(`${e.method} /api${e.path}`));
@@ -25,9 +25,9 @@ test('stats: successRate null tanpa request; top endpoint hanya scraper', () => 
   assert.deepEqual(s.topEndpoints.map((t) => t.endpoint), ['GET /api/v1/tiktok/downloader']);
 });
 
-test('openapi hanya memuat endpoint scraper', () => {
+test('openapi memuat endpoint bawaan (Alight Motion sudah dihapus)', () => {
   const spec = buildOpenApi('https://sakurasoft.my.id');
-  assert.deepEqual(Object.keys(spec.paths).sort(), ['/api/v1/alight-motion/send', '/api/v1/alight-motion/verify', '/api/v1/tiktok/downloader']);
+  assert.deepEqual(Object.keys(spec.paths).sort(), ['/api/v1/tiktok/downloader']);
   assert.equal(spec.info.version, '1.0.0');
 });
 

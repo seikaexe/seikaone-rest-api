@@ -9,7 +9,7 @@ const users = await import('../src/services/users.js');
 const keys = await import('../src/services/keys.js');
 const usage = await import('../src/services/usage.js');
 const { quotaFor, planOf, allPlans } = await import('../src/services/plans.js');
-const { requireApiKey, requireApiKeyFor, hasOwnerKey } = await import('../src/middleware/auth.js');
+const { requireApiKey, hasOwnerKey } = await import('../src/middleware/auth.js');
 
 const google = (email) => users.loginWithGoogle({ sub: `sub-${email}`, email, name: 'Tester', picture: 'https://lh3.example/photo.jpg' });
 
@@ -26,18 +26,15 @@ test('katalog paket: Free 100/hari + 60/menit, Premium 600, Enterprise 3000', ()
   assert.deepEqual(allPlans().map((p) => p.id), ['free', 'premium', 'enterprise']);
   assert.equal(planOf('free').dailyLimit, 100);
   assert.equal(quotaFor({ role: 'user', plan: 'free' }).perMinute, 60);
-  assert.equal(quotaFor({ role: 'user', plan: 'free' }).features.alight, 5);
   assert.equal(quotaFor({ role: 'user', plan: 'premium' }).limit, 600);
   assert.equal(quotaFor({ role: 'user', plan: 'premium' }).perMinute, null);
-  assert.equal(quotaFor({ role: 'user', plan: 'premium' }).features.alight, 50);
   assert.equal(quotaFor({ role: 'user', plan: 'enterprise' }).limit, 3000);
-  assert.equal(quotaFor({ role: 'user', plan: 'enterprise' }).features.alight, 200);
 });
 
 test('Owner: unlimited permanen, plan Owner, centang biru (verified) di publicUser', () => {
   const owner = google('boss@example.com');
   const q = quotaFor(owner);
-  assert.deepEqual({ u: q.unlimited, l: q.limit, m: q.perMinute, a: q.features.alight, p: q.plan.id }, { u: true, l: null, m: null, a: null, p: 'owner' });
+  assert.deepEqual({ u: q.unlimited, l: q.limit, m: q.perMinute, p: q.plan.id }, { u: true, l: null, m: null, p: 'owner' });
   const pub = users.publicUser(owner);
   assert.equal(pub.isOwner, true);
   assert.equal(pub.verified, true);
@@ -71,27 +68,11 @@ test('Premium bebas limit per menit', async () => {
   for (let i = 0; i < 90; i++) { const c = call(requireApiKey, key); assert.equal(c.err, null); c.finish(); }
 });
 
-test('sub-limit Alight Motion: Free 5/hari lalu FEATURE_LIMIT; endpoint lain tidak terpengaruh', async () => {
-  usage._resetMinute();
-  const u = await users.register({ email: 'alight@example.com', password: 'rahasia123' });
-  const { key } = keys.createKey(u, 'a');
-  const alight = requireApiKeyFor('alight');
-  for (let i = 0; i < 5; i++) { const c = call(alight, key); assert.equal(c.err, null, `alight ke-${i + 1}`); c.finish(); }
-  const blocked = call(alight, key);
-  assert.equal(blocked.err.code, 'FEATURE_LIMIT');
-  assert.equal(blocked.err.status, 429);
-  assert.equal(usage.todayCount(u), 5, 'penolakan tidak menambah kuota harian');
-  const other = call(requireApiKey, key);
-  assert.equal(other.err, null, 'endpoint non-Alight masih jalan');
-  other.finish();
-});
-
-test('Owner bebas semua limit (harian, per menit, Alight) dan kunci Owner dikenali hasOwnerKey', () => {
+test('Owner bebas semua limit (harian, per menit) dan kunci Owner dikenali hasOwnerKey', () => {
   usage._resetMinute();
   const owner = google('boss@example.com');
   const { key } = keys.createKey(owner, 'o');
-  const alight = requireApiKeyFor('alight');
-  for (let i = 0; i < 300; i++) { const c = call(i % 2 ? alight : requireApiKey, key); assert.equal(c.err, null, `request ke-${i + 1}`); c.finish(); }
+  for (let i = 0; i < 300; i++) { const c = call(requireApiKey, key); assert.equal(c.err, null, `request ke-${i + 1}`); c.finish(); }
   const req = { get: (h) => (h.toLowerCase() === 'x-api-key' ? key : '') };
   assert.equal(hasOwnerKey(req), true);
   const u = google('bukanowner@example.com');

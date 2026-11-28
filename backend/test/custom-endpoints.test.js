@@ -89,3 +89,58 @@ test('adminList mengembalikan semua endpoint termasuk nonaktif', () => {
   assert.ok(Array.isArray(res.body.endpoints));
   assert.ok(res.body.endpoints.length >= 1);
 });
+
+/* ---------- Kategori otomatis di Docs ---------- */
+import { endpointCategories, endpointCount, categoryCount, categoryChoices } from '../src/services/endpointCatalog.js';
+import { adminCreate, adminUpdate } from '../src/controllers/customEndpointController.js';
+import { getDocs } from '../src/controllers/apiController.js';
+import { buildOpenApi } from '../src/services/openapi.js';
+
+test('endpoint baru otomatis muncul di Docs dalam kategori barunya (juga OpenAPI dan hitungan)', () => {
+  const before = { e: endpointCount(), c: categoryCount() };
+  const res = resStub();
+  adminCreate({ body: { categoryName: 'Cuaca Harian', method: 'GET', path: '/cuaca/kota', mode: 'static', params: [{ name: 'kota', in: 'query', required: true }], response: { suhu: 30 } } }, res);
+  assert.equal(res.statusCode, 201);
+  assert.equal(endpointCount(), before.e + 1);
+  assert.equal(categoryCount(), before.c + 1);
+
+  const docs = resStub();
+  getDocs({}, docs);
+  const cat = docs.body.categories.find((c) => c.name === 'Cuaca Harian');
+  assert.ok(cat, 'kategori baru ada di Docs');
+  assert.deepEqual(cat.endpoints.map((e) => `${e.method} ${e.path}`), ['GET /api/cuaca/kota']);
+  assert.equal(cat.endpoints[0].params[0].name, 'kota');
+  assert.ok(buildOpenApi().paths['/api/cuaca/kota']?.get);
+});
+
+test('kategori sudah ada (beda huruf besar/kecil): digabung ke kategori itu, termasuk kategori bawaan', () => {
+  const builtin = endpointCategories().find((c) => c.builtin);
+  assert.ok(builtin, 'ada kategori bawaan (Downloader)');
+  const res = resStub();
+  adminCreate({ body: { categoryName: builtin.name.toUpperCase(), method: 'GET', path: '/gabung/satu', mode: 'static', response: {} } }, res);
+  assert.equal(res.body.endpoint.categoryName, builtin.name, 'memakai nama kategori yang sudah ada');
+  const after = endpointCategories().find((c) => c.name === builtin.name);
+  assert.ok(after.endpoints.some((e) => e.path === '/api/gabung/satu'));
+  assert.equal(endpointCategories().filter((c) => c.name.toLowerCase() === builtin.name.toLowerCase()).length, 1, 'tidak ada kategori ganda');
+
+  // Memindahkan endpoint ke kategori kustom lain lewat update
+  const moved = resStub();
+  adminUpdate({ params: { id: res.body.endpoint.id }, body: { categoryName: 'cuaca  harian' } }, moved);
+  assert.equal(moved.body.endpoint.categoryName, 'Cuaca Harian');
+});
+
+test('pilihan kategori untuk form Owner mencantumkan kategori bawaan dan kustom', () => {
+  const names = categoryChoices().map((c) => c.name);
+  assert.ok(names.includes('Downloader') && names.includes('Cuaca Harian'));
+  const res = resStub();
+  adminList({}, res);
+  assert.ok(res.body.categories.length >= 2);
+});
+
+test('endpoint nonaktif tidak tampil di Docs', () => {
+  const res = resStub();
+  adminCreate({ body: { categoryName: 'Hanya Nonaktif', method: 'GET', path: '/nonaktif/x', mode: 'static', response: {}, enabled: false } }, res);
+  const docs = resStub();
+  getDocs({}, docs);
+  assert.ok(!docs.body.categories.some((c) => c.name === 'Hanya Nonaktif'));
+});

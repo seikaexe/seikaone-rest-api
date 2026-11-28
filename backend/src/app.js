@@ -8,6 +8,7 @@ import { requestLogger } from './middleware/requestLogger.js';
 import { statsRecorder } from './middleware/statsRecorder.js';
 import { requestTimeout } from './middleware/timeout.js';
 import { hasOwnerKey } from './middleware/auth.js';
+import { storeMiddleware } from './services/store.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -28,6 +29,7 @@ export function createApp() {
   app.use(requestLogger);
   app.use(statsRecorder);
   app.use(requestTimeout(env.requestTimeoutMs));
+  app.use('/api', storeMiddleware); // muat/sinkronkan data dari GitHub sebelum request, simpan perubahan penting sebelum respons
   app.use(
     '/api',
     rateLimit({

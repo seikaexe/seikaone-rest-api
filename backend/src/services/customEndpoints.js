@@ -66,7 +66,7 @@ function validate(body, { partial = false } = {}) {
   if (!partial || has('categoryName')) {
     const categoryName = String(body.categoryName || '').trim();
     if (!categoryName) throw new AppError(400, 'VALIDATION_ERROR', 'Nama kategori wajib diisi.');
-    out.categoryName = categoryName.slice(0, 60);
+    out.categoryName = categoryName.replace(/\s+/g, ' ').slice(0, 60);
   }
   if (!partial || has('method')) {
     const method = String(body.method || '').trim().toUpperCase();

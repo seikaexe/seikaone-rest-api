@@ -8,7 +8,7 @@ Frontend React + TypeScript + Vite; backend Node.js + Express + Zod. Tampilan kr
 - **Teruji:** logika akun/key/limit/usage di `backend/test/account.test.js` (node:test, tanpa jaringan). Lapisan Express, validasi Zod, dan seluruh frontend **belum dijalankan/ditypecheck** di lingkungan pembuatan karena tidak ada akses `npm install`. Jalankan `npm install && npm test && npm run typecheck && npm run dev` dulu dan laporkan error bila ada.
 - **Belum ada:** pembayaran otomatis (paket diaktifkan admin), verifikasi email, reset password, database sungguhan (data di satu file JSON).
 - **Paket & harga:** semua di `shared/catalog.json` (`plans`, `planCompare`, `planFaq`, `addons`). Free 100 req/hari + 60 req/menit, Premium 600/hari (Rp59.900/bulan, dari halaman referensi), Enterprise 3.000/hari. Harga yang belum ada (Premium harian/mingguan/custom, Enterprise, Addons) tampil "Hubungi admin" sampai diisi di `plans[].prices`.
-- **Yang benar-benar dipaksa server:** limit harian, limit per menit (Free), sub-limit Alight Motion per paket, dan Owner tanpa batas. Baris fitur seperti Netflix, Alight Bulk Generator, IP Whitelist, dan jeda 30s-1m Premium baru tampilan; belum ada endpoint/logikanya.
+- **Yang benar-benar dipaksa server:** limit harian, limit per menit (Free), dan Owner tanpa batas. Baris fitur seperti Netflix, IP Whitelist, dan jeda 30s-1m Premium baru tampilan; belum ada endpoint/logikanya.
 - Privacy/Terms adalah templat, belum ditinjau secara hukum.
 
 ## Menjalankan
@@ -92,14 +92,14 @@ Kode berjalan di server dan hanya Owner yang bisa membuatnya. Kode dijalankan di
 Daftar dengan email yang ada di `ADMIN_EMAILS`, login, lalu panggil `PUT /api/admin/users/plan` dengan header `Authorization: Bearer <token>` dan body `{"email":"user@contoh.com","plan":"premium"}`. Token ada di respons `/api/auth/login`.
 
 ## Endpoint
-**Endpoint = hanya modul di `backend/src/scrape/`** (daftar di `scrape/endpoints.js`) ditambah file kode buatan Owner di `backend/src/scrape/custom/` (lihat "Tambah endpoint" di atas): Alight Motion (`POST /api/v1/alight-motion/send`, `/verify`; respons sukses memuat `orderId` format `SAKURA-PREM-{8 digit acak}`) dan TikTok (hanya `GET /api/v1/tiktok/downloader`; `POST` dan path lama `/download` sudah dihapus). Akun, API key, dashboard, dan aksi tombol di UI adalah fungsi biasa, bukan endpoint. Domain produksi hanya `https://sakurasoft.my.id` (frontend + API di `/api`).
+**Endpoint = hanya modul di `backend/src/scrape/`** (daftar di `scrape/endpoints.js`) ditambah file kode buatan Owner di `backend/src/scrape/custom/` (lihat "Tambah endpoint" di atas): TikTok (hanya `GET /api/v1/tiktok/downloader`; `POST` dan path lama `/download` sudah dihapus). Akun, API key, dashboard, dan aksi tombol di UI adalah fungsi biasa, bukan endpoint. Domain produksi hanya `https://sakurasoft.my.id` (frontend + API di `/api`).
 
 Publik: `/api/health`, `/docs`, `/stats`, `/openapi.json`, `/changelog`, `/plans`, `/leaderboard`.
 Akun (Bearer token): `/auth/register`, `/auth/login`, `/auth/me`, `/me`, `PUT|DELETE /me/avatar` (foto profil), `/me/password`, `/me/dashboard`, `/me/logs`, `/keys`, `/feedback`, `POST /me/apikey/rotate`, dan khusus Owner `PUT /me/apikey/custom` (API key bebas isi).
 API key (`X-API-Key`): `GET /api/v1/me` (info kuota) dan endpoint scraper di bawah.
 
 ## Data & keamanan
-- `DATA_DIR/db.json` (default `backend/data/`, diabaikan git) berisi akun, hash password (scrypt), hash API key (SHA-256), log, feedback. Backup berkala.
+- Dengan `GITHUB_DB_TOKEN` diisi, database disimpan di repo GitHub privat (lihat bagian "Database GitHub"). Tanpa itu: `DATA_DIR/db.json` (default `backend/data/`, diabaikan git) berisi akun, hash password (scrypt), hash API key (SHA-256), log, feedback. Backup berkala.
 - Token sesi disimpan di `localStorage` (rentan bila ada XSS; frontend tidak memakai HTML mentah).
 - Log tidak menyimpan body, header, query, atau IP.
 - Wajib HTTPS di produksi dan set `CORS_ORIGINS`.
@@ -123,9 +123,9 @@ Set environment variables di Vercel (Dashboard -> Project -> Settings -> Environ
 - `CORS_ORIGINS=https://<domain-anda>`
 - `SESSION_SECRET=<string-acak-minimal-32-karakter>` — wajib agar token tidak mati saat Vercel memindahkan instance.
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI=https://<domain-anda>/api/auth/google/callback`
-- Variabel backend lain dari `.env.example` yang dipakai (misalnya `PAY_API_KEY`, `ALIGHT_API_KEY`, `BUY_CONTACT_URL`).
+- Variabel backend lain dari `.env.example` yang dipakai (misalnya `PAY_API_KEY`, `BUY_CONTACT_URL`).
 
-Jangan mengisi `DATA_DIR` atau `SCRAPE_CUSTOM_DIR`. Keduanya otomatis memakai `/tmp` di Vercel. Data di `/tmp` hanya milik satu instance function dan hilang saat instance berhenti. Akun, API key, log, dan custom endpoint tidak persisten. Untuk produksi dengan data awet, ganti `backend/src/services/store.js` dengan database hosted.
+Jangan mengisi `DATA_DIR` atau `SCRAPE_CUSTOM_DIR` di Vercel (otomatis `/tmp`, hilang saat instance berhenti). Agar akun, API key, sesi login, dan custom endpoint awet, isi `GITHUB_DB_TOKEN` (lihat bagian berikut).
 
 Cek setelah deploy: `GET https://<domain-anda>/api/health` harus balas 200. Rollback: pilih deployment sebelumnya di dashboard Vercel, lalu Promote to Production.
 
@@ -148,7 +148,21 @@ npx vercel@latest --prod
 
 
 ## Owner
-Akun dengan email di `ADMIN_EMAILS` yang login lewat Google adalah **Owner**: centang biru di profil, menu, dan leaderboard; request unlimited permanen (tanpa limit harian, per menit, sub-limit Alight, maupun limit per-IP saat memakai API key Owner); dan boleh memakai **API key custom** (Profile -> API Key Management, 16-100 karakter, bisa diganti kapan saja, key lama otomatis dicabut). Karena key Owner bebas kuota, pakai isi yang panjang dan sulit ditebak.
+Akun dengan email di `ADMIN_EMAILS` yang login lewat Google adalah **Owner**: centang biru di profil, menu, dan leaderboard; request unlimited permanen (tanpa limit harian, per menit, maupun limit per-IP saat memakai API key Owner); dan boleh memakai **API key custom** (Profile -> API Key Management, 16-100 karakter, bisa diganti kapan saja, key lama otomatis dicabut). Karena key Owner bebas kuota, pakai isi yang panjang dan sulit ditebak.
 
 ## Foto profil
 Profile -> tombol "Tambah foto profil": kamera (`capture`) atau foto/album. Foto dipotong persegi 256x256 dan dikompres JPEG di browser, lalu disimpan sebagai data URL di `db.json` (maks 150 KB, hanya JPEG/PNG/WebP, SVG ditolak). Foto unggahan tidak ditimpa foto Google; "Hapus foto" memulihkan foto Google.
+
+
+## Database GitHub (repo privat)
+
+Akun, API key, log, paket, order, custom endpoint (termasuk kodenya) disimpan sebagai file JSON di repo privat, satu file per koleksi (`data/users.json`, `data/keys.json`, dst). Ini yang mencegah error "Silakan login terlebih dahulu", logout sendiri saat reload, dan API key hilang di Vercel.
+
+1. Buat fine-grained token di GitHub (Settings -> Developer settings -> Fine-grained tokens): repository hanya `seikaexe/seikaone-database`, izin **Contents: Read and write**.
+2. Isi env backend/Vercel:
+   - `GITHUB_DB_TOKEN=<token>` (wajib; ini yang mengaktifkan mode GitHub)
+   - `GITHUB_DB_REPO=seikaexe/seikaone-database` (default sudah ini)
+   - opsional: `GITHUB_DB_BRANCH` (default branch repo), `GITHUB_DB_DIR` (default `data`), `DB_SYNC_TTL_MS` (4000), `DB_SOFT_FLUSH_MS` (20000)
+3. Repo boleh kosong. File dibuat otomatis saat pertama jalan. Jangan mengedit file `data/*.json` dengan tangan saat server berjalan.
+
+Cara kerjanya: sebelum tiap request data dicocokkan dengan GitHub (cek ETag, murah); perubahan penting (daftar, API key, paket, endpoint) ditulis ke GitHub sebelum respons dikirim, dan klien menerima 503 `STORAGE_UNAVAILABLE` bila gagal menyimpan. Counter pemakaian dan log hanya ditulis tiap `DB_SOFT_FLUSH_MS`, jadi kuota bisa meleset sedikit bila server mati mendadak. Dua instance yang menulis bersamaan digabung per record/field, bukan saling menimpa. Batas GitHub: sekitar 5.000 request API/jam (304 tidak dihitung) dan penulisan konten 500/jam; pemakaian normal jauh di bawahnya.

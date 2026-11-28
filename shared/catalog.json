@@ -13,12 +13,12 @@
     {
       "id": "rate-limits",
       "title": "Rate Limits",
-      "body": "Limit mengikuti paket akun: Free 100 request/hari dan 60 request/menit, Premium 600 request/hari tanpa limit per menit, Enterprise 3.000 request/hari dengan priority queue (reset 00:00 UTC). Alight Motion punya sub-limit harian sendiri (Free 5, Premium 50, Enterprise 200). Akun Owner tanpa batas permanen. Header X-RateLimit-Limit dan X-RateLimit-Remaining menunjukkan sisa kuota harian (bernilai unlimited untuk Owner). Saat habis, server membalas 429 DAILY_LIMIT, RATE_LIMITED (per menit), atau FEATURE_LIMIT (sub-limit fitur) dengan header Retry-After. Selain itu ada rate limit per IP (RATE_LIMIT_MAX per RATE_LIMIT_WINDOW_MS)."
+      "body": "Limit mengikuti paket akun: Free 100 request/hari dan 60 request/menit, Premium 600 request/hari tanpa limit per menit, Enterprise 3.000 request/hari dengan priority queue (reset 00:00 UTC). Akun Owner tanpa batas permanen. Header X-RateLimit-Limit dan X-RateLimit-Remaining menunjukkan sisa kuota harian (bernilai unlimited untuk Owner). Saat habis, server membalas 429 DAILY_LIMIT atau RATE_LIMITED (per menit) dengan header Retry-After. Selain itu ada rate limit per IP (RATE_LIMIT_MAX per RATE_LIMIT_WINDOW_MS)."
     },
     {
       "id": "errors",
       "title": "Error Codes",
-      "body": "400 VALIDATION_ERROR / INVALID_URL / INVALID_EMAIL: input tidak valid. 401 API_KEY_REQUIRED / INVALID_API_KEY. 404 NOT_FOUND. 429 RATE_LIMITED / DAILY_LIMIT / FEATURE_LIMIT / COOLDOWN. 502/504 UPSTREAM_ERROR / UPSTREAM_TIMEOUT: layanan sumber gagal. 500 INTERNAL_ERROR."
+      "body": "400 VALIDATION_ERROR / INVALID_URL: input tidak valid. 401 API_KEY_REQUIRED / INVALID_API_KEY. 404 NOT_FOUND. 429 RATE_LIMITED / DAILY_LIMIT. 503 STORAGE_UNAVAILABLE: penyimpanan data (GitHub) sedang bermasalah, ulangi sebentar lagi. 502/504 UPSTREAM_ERROR / UPSTREAM_TIMEOUT: layanan sumber gagal. 500 INTERNAL_ERROR."
     }
   ],
   "faq": [
@@ -32,7 +32,7 @@
     },
     {
       "q": "Endpoint apa saja yang tersedia?",
-      "a": "Alight Motion (send, verify) dan TikTok downloader (/api/v1/tiktok/downloader). Daftar lengkap dan contoh respons ada di halaman Docs."
+      "a": "Saat ini TikTok downloader (/api/v1/tiktok/downloader), ditambah endpoint buatan Owner lewat halaman Custom Endpoints. Daftar lengkap dan contoh respons ada di halaman Docs."
     },
     {
       "q": "Apakah isi request saya disimpan?",
@@ -44,6 +44,18 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.2.0",
+      "date": "2026-11-28",
+      "items": [
+        "Database dipindah ke repo GitHub privat: akun, API key, dan sesi login tidak lagi hilang saat server berganti instance",
+        "Perbaikan error \"Silakan login terlebih dahulu\" dan logout sendiri saat halaman dimuat ulang",
+        "Endpoint Alight Motion (send, verify) beserta kategori Apps Premium dihapus",
+        "TikTok downloader: opsi HD dihapus",
+        "Custom Endpoints lebih ringkas; endpoint baru otomatis muncul di Docs, dan bila kategori sudah ada kamu bisa memilih menggabungkan atau memakai nama lain",
+        "Tampilan halaman Login dan Profile dirapikan dengan font lebih kecil"
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-10-15",
@@ -81,7 +93,6 @@
       "priceSuffix": "/ SELAMANYA",
       "dailyLimit": null,
       "perMinute": 60,
-      "alightDaily": 5,
       "maxKeys": 3,
       "stats": [
         "100 Req/Hari",
@@ -98,19 +109,11 @@
           "included": true
         },
         {
-          "text": "Alight Motion (auto - send - verify) 5 req /hari",
-          "included": true
-        },
-        {
           "text": "Netflix 5 req /hari",
           "included": true
         },
         {
           "text": "Priority Queue & Bebas rate-limit 60 req/min",
-          "included": false
-        },
-        {
-          "text": "Alight Motion Bulk Generator",
           "included": false
         },
         {
@@ -136,7 +139,6 @@
       },
       "dailyLimit": 600,
       "perMinute": null,
-      "alightDaily": 50,
       "maxKeys": 20,
       "stats": [
         "600 Req/Hari",
@@ -145,15 +147,7 @@
       "cta": "Beli Premium",
       "features": [
         {
-          "text": "Akses semua fitur premium & Alight Motion",
-          "included": true
-        },
-        {
           "text": "600 Request / Hari",
-          "included": true
-        },
-        {
-          "text": "Alight Motion (auto - send - verify) 50 req /hari (jeda 30s-1m setiap 5 req)",
           "included": true
         },
         {
@@ -167,10 +161,6 @@
         {
           "text": "Fitur Keamanan IP Whitelist (Lock API Key maks 5 IP)",
           "included": true
-        },
-        {
-          "text": "Alight Motion Bulk Generator (Khusus Enterprise)",
-          "included": false
         },
         {
           "text": "Custom API Key (Khusus Enterprise)",
@@ -190,7 +180,6 @@
       },
       "dailyLimit": 3000,
       "perMinute": null,
-      "alightDaily": 200,
       "maxKeys": 20,
       "stats": [
         "3.000 Req/Hari",
@@ -200,14 +189,6 @@
       "features": [
         {
           "text": "3.000 Request / Hari",
-          "included": true
-        },
-        {
-          "text": "Alight Motion (auto - send - verify) 200 req /hari",
-          "included": true
-        },
-        {
-          "text": "Alight Motion Bulk Generator 100 req /hari",
           "included": true
         },
         {
@@ -240,18 +221,6 @@
       "free": "100 Req/Hari",
       "premium": "600 Req/Hari",
       "enterprise": "3.000 Req/Hari"
-    },
-    {
-      "feature": "Alight Motion (Auto/Send/Verify)",
-      "free": "5 Req/Hari",
-      "premium": "50 Req/Hari",
-      "enterprise": "200 Req/Hari"
-    },
-    {
-      "feature": "Alight Motion Bulk",
-      "free": false,
-      "premium": false,
-      "enterprise": "100 Req/Hari"
     },
     {
       "feature": "Netflix Generator",

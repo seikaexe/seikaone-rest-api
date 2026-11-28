@@ -63,7 +63,7 @@ export default function Dashboard() {
         <>
           <div className="grid-2">
             <StatCard icon={<Layers size={16} />} label="Total Endpoints" value={fmt(d.totalEndpoints)} sub={`${d.categories} kategori`} />
-            <StatCard icon={<Activity size={16} />} label="Today's Request" value={fmt(d.todayRequests)} sub={d.unlimited ? `unlimited · ${d.plan.name}` : `limit ${fmt(d.dailyLimit)}/hari · paket ${d.plan.name}`} />
+            <StatCard icon={<Activity size={16} />} label="Today's Request" value={fmt(d.todayRequests)} sub={d.unlimited ? d.plan.name : `limit ${fmt(d.dailyLimit)}/hari · paket ${d.plan.name}`} />
             <StatCard icon={<Gauge size={16} />} label="Monthly Request" value={fmt(d.monthlyRequests)} sub={`${fmt(d.totalRequests)} total lifetime`} />
             <StatCard icon={<Check size={16} />} label="Success Rate" value={d.successRate == null ? '—' : `${d.successRate}%`} sub={d.avgLatencyMs == null ? 'Belum ada request' : `Avg latency ${d.avgLatencyMs} ms`} />
           </div>

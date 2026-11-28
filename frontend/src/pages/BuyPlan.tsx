@@ -221,7 +221,7 @@ export default function BuyPlan() {
         <>
           {orderId && user && <OrderBanner id={orderId} onPaid={() => { onPaid(); retry(); }} />}
           {user?.isOwner && (
-            <div className="pl-owner"><VerifiedBadge size={16} /> Kamu Owner: request unlimited permanen, tanpa perlu paket.</div>
+            <div className="pl-owner"><VerifiedBadge size={16} /> Kamu Owner, tidak perlu paket.</div>
           )}
 
           <div className="pl-tabs" role="tablist" aria-label="Pilih plan">

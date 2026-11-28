@@ -47,6 +47,8 @@ async function toAvatarDataUrl(file: File): Promise<string> {
 }
 
 const CUSTOM_KEY_RE = /^[A-Za-z0-9_.-]{16,100}$/;
+// Key lengkap yang terakhir dibuat di perangkat ini (server hanya menyimpan hash). Dipakai agar key tetap terlihat setelah halaman dimuat ulang.
+const storedKey = () => { try { return localStorage.getItem('sakuraapis_last_key') || sessionStorage.getItem('sakuraapis_last_key') || ''; } catch { return ''; } };
 const randomKey = () => {
   const b = new Uint8Array(24);
   crypto.getRandomValues(b);
@@ -97,8 +99,8 @@ export default function Profile() {
     void run(async () => { const r = await api.setCustomKey(key); remember(r.key); setCustom(''); toast('API key custom dipakai.', 'success'); retry(); });
   };
   const copy = async () => {
-    if (!fresh) { toast('Key lengkap hanya tampil sekali setelah dibuat. Rotate untuk membuat baru.', 'error'); return; }
-    try { await navigator.clipboard.writeText(fresh); toast('Disalin ke clipboard', 'success'); } catch { toast('Gagal menyalin. Salin manual.', 'error'); }
+    if (!fullKey) { toast('Key lengkap hanya tampil sekali setelah dibuat. Rotate untuk membuat baru.', 'error'); return; }
+    try { await navigator.clipboard.writeText(fullKey); toast('Disalin ke clipboard', 'success'); } catch { toast('Gagal menyalin. Salin manual.', 'error'); }
   };
 
   const pickPhoto = (e: ChangeEvent<HTMLInputElement>) => {
@@ -115,10 +117,13 @@ export default function Profile() {
   const pct = d && !unlimited && d.dailyLimit ? Math.min(100, Math.round((d.todayRequests / Math.max(1, d.dailyLimit)) * 100)) : 0;
   const a = data?.active;
   const masked = a ? `${a.prefix}••••••••${a.last4}` : 'Belum ada API key';
+  // Key lengkap: yang baru dibuat, atau yang tersimpan di perangkat ini bila cocok dengan key aktif (awalan + 4 akhir).
+  const saved = storedKey();
+  const fullKey = fresh ?? (a && saved.length >= 16 && saved.startsWith(a.prefix) && saved.endsWith(a.last4) ? saved : null);
 
   return (
-    <section className="container section narrow">
-      <PageHead eyebrow="Account" title="Profile" desc="Kelola identitas, keamanan, penggunaan API, dan langganan kamu." />
+    <section className="container section narrow pf-page">
+      <PageHead eyebrow="Account" title="Profile" desc="Kelola identitas, keamanan, dan penggunaan API." />
       <div className="card pf-card">
         <div className="pf-avatar-wrap">
           <div className="pf-avatar">{user.avatar ? <img src={user.avatar} alt={`Foto profil ${user.name}`} referrerPolicy="no-referrer" /> : user.name.slice(0, 1).toUpperCase()}</div>
@@ -127,8 +132,7 @@ export default function Profile() {
         <div className="pf-name">{user.name}{user.verified && <VerifiedBadge size={20} />}</div>
         <div className="muted small">{user.email}</div>
         <div className="pf-badges">
-          <span className="badge">{user.isOwner ? 'owner' : user.role}</span>
-          <span className="badge">{user.isOwner ? 'unlimited' : `${user.planName.toLowerCase()} plan`}</span>
+          <span className="badge">{user.isOwner ? 'Owner' : `${user.planName} Plan`}</span>
         </div>
         <div className="pf-since">Terdaftar sejak {fmtDate(user.createdAt)}</div>
         <input ref={cameraRef} type="file" accept="image/*" capture="user" hidden onChange={pickPhoto} />
@@ -147,22 +151,21 @@ export default function Profile() {
       </Modal>
 
       <div className="card block">
-        <div className="pf-head"><h3>Penggunaan &amp; Kuota</h3>{!unlimited && <Link className="btn btn-dark btn-sm" to="/buy-plan">+ Upgrade Kuota</Link>}</div>
-        <div className="pf-row"><span>KUOTA HARIAN (API)</span><span>{d ? (unlimited ? `${fmt(d.todayRequests)} / ∞ Unlimited` : `${fmt(d.todayRequests)} / ${fmt(d.dailyLimit)} Req/Hari`) : '—'}</span></div>
-        <div className="pf-bar"><i className={unlimited ? 'unl' : ''} style={{ width: unlimited ? '100%' : `${pct}%` }} /></div>
-        {unlimited && <div className="pf-row"><span>LIMIT</span><span>Unlimited permanen</span></div>}
-        <div className="pf-row"><span>TOTAL REQUEST</span><span>{fmt(d?.totalRequests)}</span></div>
+        <div className="pf-head"><h3>Penggunaan &amp; Kuota</h3>{!unlimited && <Link className="btn btn-dark btn-sm" to="/buy-plan">Upgrade</Link>}</div>
+        <div className="pf-row"><span>Kuota harian (API)</span><span>{d ? (unlimited ? `${fmt(d.todayRequests)} request hari ini` : `${fmt(d.todayRequests)} / ${fmt(d.dailyLimit)} req`) : '—'}</span></div>
+        {!unlimited && <div className="pf-bar"><i style={{ width: `${pct}%` }} /></div>}
+        <div className="pf-row"><span>Total request</span><span>{fmt(d?.totalRequests)}</span></div>
       </div>
 
       <div className="card block">
         <div className="pf-head"><h3>API Key Management</h3><button className="btn btn-line btn-sm" onClick={rotate} disabled={busy}>{a ? 'Rotate API Key' : 'Generate API Key'}</button></div>
-        <span className="muted small">KUNCI AKSES UTAMA{a?.custom ? ' · CUSTOM' : ''}</span>
+        <span className="pf-label">Kunci akses utama{a?.custom ? ' · custom' : ''}</span>
         <div className="pf-key">
-          <span>{fresh && show ? fresh : masked}</span>
-          {fresh && <button onClick={() => setShow(!show)} aria-label="Tampilkan atau sembunyikan key">{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>}
-          <button onClick={copy} aria-label="Copy API key"><Copy size={16} /></button>
+          <span>{fullKey && show ? fullKey : masked}</span>
+          {fullKey && <button onClick={() => setShow(!show)} aria-label="Tampilkan atau sembunyikan key">{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
+          <button onClick={copy} aria-label="Copy API key"><Copy size={15} /></button>
         </div>
-        <p className="muted small" style={{ marginTop: 8 }}>Status: {a ? 'Aktif' : 'Belum dibuat'} · Total digunakan: {fmt(a?.total)}. Pakai lewat header <code>X-API-Key</code>.</p>
+        <p className="muted small pf-note">Status: {a ? 'Aktif' : 'Belum dibuat'} · Total digunakan: {fmt(a?.total)}. Pakai lewat header <code>X-API-Key</code>.</p>
 
         {user.isOwner && (
           <form className="form pf-custom" onSubmit={saveCustom}>

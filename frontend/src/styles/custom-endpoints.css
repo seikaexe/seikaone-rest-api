@@ -1,13 +1,24 @@
 /* Halaman Custom Endpoints (khusus Owner). */
-.ce-row-method { display: flex; align-items: center; gap: 6px; }
+/* Daftar endpoint per kategori */
+.ce-groups { display: grid; gap: 8px; margin-top: 10px; }
+.ce-group { padding: 0; overflow: hidden; }
+.ce-group-head { display: flex; align-items: center; gap: 6px; padding: 7px 10px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 11.5px; }
+.ce-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.ce-item:last-child { border-bottom: 0; }
+.ce-item-main { display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
 .ce-path { font-family: var(--mono); font-size: 11.5px; word-break: break-all; }
-.ce-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.ce-off td { opacity: .55; }
+.ce-meta { font-size: 10px; color: var(--muted); }
+.ce-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.ce-off .ce-item-main { opacity: .5; }
+.ce-clash { padding: 8px 10px; border: 1px solid #e3c98a; background: #fff7e0; border-radius: 8px; font-size: 11.5px; }
+.ce-clash p { margin: 0 0 6px; }
+.ce-clash-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 520px) { .ce-item { flex-direction: column; align-items: flex-start; } }
 
 .ce-field-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .ce-field-row > label { flex: 1 1 140px; min-width: 0; }
 
-.ce-mono { font-family: var(--mono); font-size: 12px; }
+.ce-mono { font-family: var(--mono); font-size: 11.5px; }
 
 .ce-params { display: grid; gap: 8px; margin-top: 4px; }
 .ce-param { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 6px; background: var(--soft); }
@@ -36,9 +47,6 @@
 /* Tampilan lebih padat. Input tetap 16px di layar sentuh (lihat global.css). */
 .ce-page .h1 { font-size: 22px; }
 .ce-page .page-head p { font-size: 12px; }
-.ce-page table { font-size: 11.5px; }
-.ce-page th { font-size: 9.5px; padding: 6px 8px; }
-.ce-page td { padding: 7px 8px; }
 .ce-page .badge { font-size: 9px; padding: 1px 6px; }
 .ce-page .btn-sm { font-size: 11px; padding: 5px 8px; }
 .ce-page .icon-btn { width: 26px; height: 26px; }

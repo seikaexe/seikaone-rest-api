@@ -45,7 +45,7 @@ test('parseProvider: video — field dipetakan, URL relatif jadi absolut, tidak 
   assert.equal(r.title, 'Judul #sakura');
   assert.equal(r.createdAt, '2023-11-14T22:13:20.000Z');
   assert.equal(r.media.video, 'https://www.tikwm.com/video/media/play/7234.mp4');
-  assert.equal(r.media.videoHd, 'https://v.example/hd.mp4');
+  assert.ok(!('videoHd' in r.media), 'opsi HD sudah dihapus');
   assert.equal(r.media.videoWatermark, 'https://v.example/wm.mp4');
   assert.equal(r.media.audio, 'https://m.example/play.mp3');
   assert.deepEqual(r.media.images, []);
@@ -79,9 +79,9 @@ test('download(): request ke provider berisi url yang dinormalkan; URL non-TikTo
   const r = await tt.download('http://vm.tiktok.com/ZMabc/', { fetchImpl, minGap: 0 });
   assert.equal(seen.origin + seen.pathname, 'https://www.tikwm.com/api/');
   assert.equal(seen.searchParams.get('url'), 'https://vm.tiktok.com/ZMabc/');
-  assert.equal(seen.searchParams.get('hd'), '1');
+  assert.equal(seen.searchParams.get('hd'), '0', 'tanpa HD');
   assert.equal(r.source, 'https://vm.tiktok.com/ZMabc/');
-  assert.equal(r.media.videoHd, 'https://v.example/hd.mp4');
+  assert.ok(!('videoHd' in r.media));
 
   let hits = 0;
   const spy = async () => { hits++; return new Response('{}'); };
@@ -97,21 +97,18 @@ test('download(): HTTP 429, timeout, jaringan putus', async () => {
   await assert.rejects(tt.download(u, { fetchImpl: async () => new Response('<html>', { status: 500 }), minGap: 0 }), (e) => e.status === 502);
 });
 
-test('controller: GET (query) menghasilkan { success: true, ... }; hd=0 diteruskan, default hd=1', async () => {
+test('controller: GET (query) menghasilkan { success: true, ... }; parameter hd diabaikan', async () => {
   const realFetch = globalThis.fetch;
   const urls = [];
   globalThis.fetch = async (u) => { urls.push(new URL(u)); return new Response(JSON.stringify(VIDEO), { status: 200 }); };
   try {
     tt._resetGate();
     let out;
-    await ctrl.downloadHandler({ method: 'GET', query: { url: 'https://www.tiktok.com/@u/video/1', hd: '0' } }, { json: (b) => { out = b; } });
+    await ctrl.downloadHandler({ method: 'GET', query: { url: 'https://www.tiktok.com/@u/video/1', hd: '1' } }, { json: (b) => { out = b; } });
     assert.equal(out.success, true);
     assert.equal(out.type, 'video');
     assert.equal(urls[0].searchParams.get('hd'), '0');
-    tt._resetGate();
-    await ctrl.downloadHandler({ method: 'GET', query: { url: 'https://www.tiktok.com/@u/video/1' } }, { json: (b) => { out = b; } });
-    assert.equal(out.success, true);
-    assert.equal(urls[1].searchParams.get('hd'), '1');
+    assert.ok(!('videoHd' in out.media));
     await assert.rejects(ctrl.downloadHandler({ method: 'GET', query: {} }, { json() {} }), (e) => e.code === 'INVALID_URL');
   } finally { globalThis.fetch = realFetch; }
 });

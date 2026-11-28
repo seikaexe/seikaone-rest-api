@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Copy, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Copy, Layers, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
 import { API_URL } from '../config';
 import { useFetch } from '../hooks/useFetch';
@@ -20,7 +20,9 @@ const emptyParam = (): CustomEndpointParam => ({ name: '', in: 'query', required
 type Mode = 'code' | 'static' | 'fetch';
 
 interface FormState {
-  categoryName: string;
+  catMode: 'existing' | 'new';
+  catExisting: string; // nama kategori yang dipilih dari daftar
+  catNew: string; // nama kategori baru yang diketik
   method: 'GET' | 'POST';
   slug: string; // bagian path setelah /api/
   description: string;
@@ -76,8 +78,12 @@ const EXAMPLES: { label: string; code: string }[] = [
   },
 ];
 
+const catKey = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+
 const blankForm = (): FormState => ({
-  categoryName: '',
+  catMode: 'new',
+  catExisting: '',
+  catNew: '',
   method: 'GET',
   slug: '',
   description: '',
@@ -109,8 +115,10 @@ export default function CustomEndpoints() {
   const { user } = useAuth();
   const toast = useToast();
   const isOwner = !!user?.isOwner;
-  const { data, error, loading, retry } = useFetch(async (s) => (isOwner ? api.customEndpoints(s) : { endpoints: [] }), [isOwner]);
+  const { data, error, loading, retry } = useFetch(async (s) => (isOwner ? api.customEndpoints(s) : { endpoints: [], categories: [] }), [isOwner]);
 
+  const categories = data?.categories ?? [];
+  const newNameRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<CustomEndpoint | null>(null);
   const [form, setForm] = useState<FormState>(blankForm());
@@ -131,12 +139,19 @@ export default function CustomEndpoints() {
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((f) => ({ ...f, [key]: value }));
   const resetTest = () => { setTestValues({}); setTestResult(null); };
 
-  const openCreate = () => { setEditing(null); setForm(blankForm()); resetTest(); setOpen(true); };
+  const openCreate = () => {
+    setEditing(null);
+    const f = blankForm();
+    if (categories.length) { f.catMode = 'existing'; f.catExisting = categories[0].name; }
+    setForm(f); resetTest(); setOpen(true);
+  };
 
   const openEdit = (e: CustomEndpoint) => {
     setEditing(e);
     setForm({
-      categoryName: e.categoryName,
+      catMode: categories.some((c) => c.name === e.categoryName) ? 'existing' : 'new',
+      catExisting: e.categoryName,
+      catNew: e.categoryName,
       method: e.method,
       slug: e.path.replace(/^\/(?:custom\/)?/, ''),
       description: e.description,
@@ -184,6 +199,9 @@ export default function CustomEndpoints() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     const slug = form.slug.trim().replace(/^\/+|\/+$/g, '');
+    const categoryName = form.catMode === 'existing' ? form.catExisting : form.catNew.trim();
+    if (!categoryName) { toast('Pilih atau isi kategori.', 'error'); return; }
+    if (clash) { toast(`Kategori "${clash.name}" sudah ada. Pilih: gabung ke kategori itu atau pakai nama lain.`, 'error'); return; }
     if (!slug) { toast('Path endpoint wajib diisi.', 'error'); return; }
     if (form.mode === 'code' && !form.code.trim()) { toast('Kode wajib diisi.', 'error'); return; }
 
@@ -198,7 +216,7 @@ export default function CustomEndpoints() {
     }
 
     const payload: Partial<CustomEndpoint> = {
-      categoryName: form.categoryName.trim(),
+      categoryName,
       method: form.method,
       path: `/${slug}`,
       description: form.description.trim(),
@@ -243,6 +261,13 @@ export default function CustomEndpoints() {
 
   const namedParams = form.params.filter((p) => p.name.trim());
 
+  // Nama kategori baru yang ternyata sudah ada: tanyakan mau diletakkan di mana, jangan membuat kategori ganda.
+  const clash = form.catMode === 'new' && form.catNew.trim() ? categories.find((c) => catKey(c.name) === catKey(form.catNew)) : undefined;
+
+  const groupMap = new Map<string, CustomEndpoint[]>();
+  for (const e of data?.endpoints ?? []) groupMap.set(e.categoryName, [...(groupMap.get(e.categoryName) ?? []), e]);
+  const groups = [...groupMap.entries()];
+
   return (
     <section className="container section ce-page">
       <PageHead
@@ -257,35 +282,28 @@ export default function CustomEndpoints() {
       {data && data.endpoints.length === 0 && <EmptyState title="Belum ada endpoint kustom" hint='Klik "Add Endpoint", tempel kodenya, selesai.' />}
 
       {data && data.endpoints.length > 0 && (
-        <div className="card block">
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Endpoint</th><th>Kategori</th><th>Mode</th><th>Status</th><th>Aksi</th></tr></thead>
-              <tbody>
-                {data.endpoints.map((e) => (
-                  <tr key={e.id} className={e.enabled ? '' : 'ce-off'}>
-                    <td>
-                      <div className="ce-row-method"><span className={`badge badge-${e.method.toLowerCase()}`}>{e.method}</span></div>
-                      <div className="ce-path">{e.path}</div>
-                      {e.file && <div className="ce-file muted small">scrape/custom/{e.file}</div>}
-                    </td>
-                    <td>{e.categoryName}</td>
-                    <td>{MODE_LABEL[e.mode]}</td>
-                    <td><span className={`badge ${e.enabled ? 'badge-ok' : 'badge-off'}`}>{e.enabled ? 'Aktif' : 'Nonaktif'}</span></td>
-                    <td>
-                      <div className="ce-actions">
-                        <button type="button" className="icon-btn" aria-label="Salin cURL" title="Salin cURL" onClick={() => copyCurl(e)}><Copy size={14} /></button>
-                        <button type="button" className="icon-btn" aria-label="Edit endpoint" onClick={() => openEdit(e)}><Pencil size={14} /></button>
-                        <button type="button" className="btn btn-line btn-sm" onClick={() => toggleEnabled(e)}>{e.enabled ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                        <button type="button" className="icon-btn" aria-label="Hapus endpoint" onClick={() => remove(e)}><Trash2 size={14} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="muted small" style={{ marginTop: 10 }}>Dipanggil lewat <code>X-API-Key</code> seperti endpoint lain. Kuota harian ikut terpakai. Panduan lengkap ada di README.</p>
+        <div className="ce-groups">
+          {groups.map(([cat, list]) => (
+            <div className="card ce-group" key={cat}>
+              <div className="ce-group-head"><Layers size={12} /> <b>{cat}</b> <span className="muted">{list.length}</span></div>
+              {list.map((e) => (
+                <div className={`ce-item ${e.enabled ? '' : 'ce-off'}`} key={e.id}>
+                  <div className="ce-item-main">
+                    <span className={`badge badge-${e.method.toLowerCase()}`}>{e.method}</span>
+                    <span className="ce-path">/api{e.path}</span>
+                    <span className="ce-meta">{MODE_LABEL[e.mode]}{e.enabled ? '' : ' · nonaktif'}</span>
+                  </div>
+                  <div className="ce-actions">
+                    <button type="button" className="icon-btn" aria-label="Salin cURL" title="Salin cURL" onClick={() => copyCurl(e)}><Copy size={13} /></button>
+                    <button type="button" className="icon-btn" aria-label="Edit endpoint" title="Edit" onClick={() => openEdit(e)}><Pencil size={13} /></button>
+                    <button type="button" className="btn btn-line btn-sm" onClick={() => toggleEnabled(e)}>{e.enabled ? 'Matikan' : 'Aktifkan'}</button>
+                    <button type="button" className="icon-btn" aria-label="Hapus endpoint" title="Hapus" onClick={() => remove(e)}><Trash2 size={13} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+          <p className="muted small">Endpoint aktif otomatis tampil di Docs pada kategorinya. Dipanggil dengan <code>X-API-Key</code>; kuota harian ikut terpakai.</p>
         </div>
       )}
 
@@ -293,7 +311,19 @@ export default function CustomEndpoints() {
         <h3>{editing ? 'Edit Endpoint' : 'Add Endpoint'}</h3>
         <form className="form" onSubmit={submit}>
           <div className="ce-field-row">
-            <label>Kategori<input value={form.categoryName} onChange={(e) => setField('categoryName', e.target.value)} maxLength={60} placeholder="mis. Tools" autoComplete="off" required /></label>
+            <label>
+              Kategori
+              <select
+                value={form.catMode === 'existing' ? form.catExisting : '__new'}
+                onChange={(e) => {
+                  if (e.target.value === '__new') { setForm((f) => ({ ...f, catMode: 'new' })); setTimeout(() => newNameRef.current?.focus(), 0); }
+                  else setForm((f) => ({ ...f, catMode: 'existing', catExisting: e.target.value }));
+                }}
+              >
+                {categories.map((c) => <option key={c.id} value={c.name}>{c.name} ({c.count})</option>)}
+                <option value="__new">+ Kategori baru…</option>
+              </select>
+            </label>
             <label>
               Method
               <select value={form.method} onChange={(e) => setField('method', e.target.value as 'GET' | 'POST')}>
@@ -302,6 +332,21 @@ export default function CustomEndpoints() {
               </select>
             </label>
           </div>
+          {form.catMode === 'new' && (
+            <label>
+              Nama kategori baru
+              <input ref={newNameRef} value={form.catNew} onChange={(e) => setField('catNew', e.target.value)} maxLength={60} placeholder="mis. Tools" autoComplete="off" required />
+            </label>
+          )}
+          {clash && (
+            <div className="ce-clash" role="alert">
+              <p>Kategori <b>{clash.name}</b> sudah ada ({clash.count} endpoint). Mau diletakkan di mana?</p>
+              <div className="ce-clash-btns">
+                <button type="button" className="btn btn-dark btn-sm" onClick={() => setForm((f) => ({ ...f, catMode: 'existing', catExisting: clash.name }))}>Gabung ke &quot;{clash.name}&quot;</button>
+                <button type="button" className="btn btn-line btn-sm" onClick={() => { setField('catNew', ''); newNameRef.current?.focus(); }}>Pakai nama lain</button>
+              </div>
+            </div>
+          )}
 
           <label>
             Path

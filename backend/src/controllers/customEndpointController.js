@@ -2,11 +2,15 @@
 import * as ce from '../services/customEndpoints.js';
 import { plainParams } from '../services/customCode.js';
 import { AppError } from '../services/errors.js';
+import { canonicalCategoryName, categoryChoices } from '../services/endpointCatalog.js';
 
 /* ================= Admin (khusus Owner) ================= */
-export const adminList = (_req, res) => res.json({ endpoints: ce.listCustomEndpoints({ withCode: true }) });
-export const adminCreate = (req, res) => res.status(201).json({ endpoint: ce.createCustomEndpoint(req.body) });
-export const adminUpdate = (req, res) => res.json({ endpoint: ce.updateCustomEndpoint(req.params.id, req.body) });
+export const adminList = (_req, res) => res.json({ endpoints: ce.listCustomEndpoints({ withCode: true }), categories: categoryChoices() });
+// Nama kategori yang sudah ada (bawaan/kustom) dipakai apa adanya, jadi endpoint baru otomatis masuk ke kategori itu di Docs.
+const withCanonicalCategory = (body) => (body && typeof body.categoryName === 'string' && body.categoryName.trim()
+  ? { ...body, categoryName: canonicalCategoryName(body.categoryName) } : body);
+export const adminCreate = (req, res) => res.status(201).json({ endpoint: ce.createCustomEndpoint(withCanonicalCategory(req.body)) });
+export const adminUpdate = (req, res) => res.json({ endpoint: ce.updateCustomEndpoint(req.params.id, withCanonicalCategory(req.body)) });
 export const adminDelete = (req, res) => res.json({ endpoint: ce.deleteCustomEndpoint(req.params.id) });
 // Tes kode dari form sebelum disimpan (mode code). Tidak membuat endpoint dan tidak menghitung kuota.
 export const adminTest = async (req, res) => res.json(await ce.testCode(req.body ?? {}));

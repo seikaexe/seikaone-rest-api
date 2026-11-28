@@ -63,7 +63,7 @@ export function setPlanPrices(planId, prices) {
 
 export function planOf(id) {
   const plans = allPlans();
-  return plans.find((p) => p.id === id) ?? plans.find((p) => p.id === 'free') ?? { id: 'free', name: 'Free', dailyLimit: env.freeDailyLimit, perMinute: 60, alightDaily: 5, maxKeys: 3 };
+  return plans.find((p) => p.id === id) ?? plans.find((p) => p.id === 'free') ?? { id: 'free', name: 'Free', dailyLimit: env.freeDailyLimit, perMinute: 60, maxKeys: 3 };
 }
 
 export const isOwner = (user) => user?.role === 'admin';
@@ -73,18 +73,17 @@ export const planExpired = (user) => Boolean(user?.planExpiresAt) && Date.parse(
 export const activePlanId = (user) => (planExpired(user) ? 'free' : user?.plan);
 
 // Kuota efektif akun:
-// - Owner (admin) = tanpa batas permanen: tidak ada limit harian, per menit, maupun sub-limit fitur.
-// - User = sesuai paket. perMinute null = bebas rate-limit; limit.alight null = tanpa sub-limit.
+// - Owner (admin) = tanpa batas permanen: tidak ada limit harian maupun per menit.
+// - User = sesuai paket. perMinute null = bebas rate-limit.
 export function quotaFor(user) {
   if (isOwner(user)) {
-    return { unlimited: true, limit: null, perMinute: null, features: { alight: null }, maxKeys: OWNER_MAX_KEYS, plan: { id: 'owner', name: 'Owner' } };
+    return { unlimited: true, limit: null, perMinute: null, maxKeys: OWNER_MAX_KEYS, plan: { id: 'owner', name: 'Owner' } };
   }
   const plan = planOf(activePlanId(user));
   return {
     unlimited: false,
     limit: plan.dailyLimit,
     perMinute: plan.perMinute ?? null,
-    features: { alight: plan.alightDaily ?? null },
     maxKeys: plan.maxKeys ?? 3,
     plan: { id: plan.id, name: plan.name },
   };
