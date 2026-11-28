@@ -1,0 +1,34 @@
+/* Halaman Custom Endpoints (khusus Owner). */
+.ce-row-method { display: flex; align-items: center; gap: 6px; }
+.ce-path { font-family: var(--mono); font-size: 11.5px; word-break: break-all; }
+.ce-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ce-off td { opacity: .55; }
+
+.ce-field-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ce-field-row > label { flex: 1 1 140px; min-width: 0; }
+
+.ce-mono { font-family: var(--mono); font-size: 12px; }
+
+.ce-params { display: grid; gap: 8px; margin-top: 4px; }
+.ce-param { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 6px; background: var(--soft); }
+.ce-param-grid { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ce-param-grid input[type="text"], .ce-param-grid input:not([type]) { flex: 1 1 100px; min-width: 0; }
+.ce-param-grid select { flex: 0 0 90px; }
+.ce-req { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.ce-req input { width: auto; }
+.ce-param .icon-btn { flex: none; width: 28px; height: 28px; }
+
+.ce-prefix { display: flex; align-items: stretch; }
+.ce-prefix span { display: flex; align-items: center; padding: 0 10px; border: 1px solid var(--line); border-right: 0; border-radius: 8px 0 0 8px; background: var(--soft); font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ce-prefix input { border-radius: 0 8px 8px 0; }
+
+/* Mode kode: editor, contoh, tes. */
+.ce-file { font-family: var(--mono); font-size: 10.5px; word-break: break-all; }
+.ce-code-box { display: grid; gap: 6px; }
+.ce-examples { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.ce-code { white-space: pre; overflow-x: auto; tab-size: 2; line-height: 1.5; min-height: 180px; }
+.ce-test { display: grid; gap: 6px; border: 1px dashed var(--line); border-radius: 8px; padding: 8px; }
+.ce-status { font-weight: 600; margin: 2px 0; }
+.ce-ok { color: var(--ok, #1f7a3d); }
+.ce-bad { color: var(--err); }
+.ce-out { margin: 4px 0 0; padding: 8px; max-height: 220px; overflow: auto; background: var(--soft); border-radius: 8px; font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap; word-break: break-word; }

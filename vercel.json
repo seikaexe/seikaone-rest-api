@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build -w frontend",
+  "installCommand": "npm install",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "api/index.mjs": {
+      "includeFiles": "shared/catalog.json"
+    }
+  },
+  "routes": [
+    {
+      "src": "/api/(.*)",
+      "transforms": [
+        { "type": "request.path", "op": "set", "args": "/api/$1" }
+      ],
+      "dest": "/api/index"
+    }
+  ],
+  "rewrites": [
+    { "source": "/:path((?!api/).*)", "destination": "/index.html" }
+  ]
+}

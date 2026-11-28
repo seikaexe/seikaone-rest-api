@@ -1,0 +1,27 @@
+.pf-card { text-align: center; padding: 22px 16px; margin-bottom: 14px; }
+.pf-avatar-wrap { position: relative; width: 84px; height: 84px; margin: 0 auto 10px; }
+.pf-avatar { width: 84px; height: 84px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 32px; font-weight: 800; background: var(--card); border: 2px solid var(--ink); }
+.pf-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pf-cam { position: absolute; right: -4px; bottom: -4px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--card); background: var(--ink); color: var(--bg); display: grid; place-items: center; cursor: pointer; }
+.pf-cam:disabled { opacity: .5; cursor: not-allowed; }
+.pf-sheet { display: grid; gap: 8px; }
+.pf-sheet .btn { justify-content: flex-start; padding: 12px 14px; font-size: 14px; }
+.pf-name { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; }
+.pf-badges { display: flex; gap: 4px; justify-content: center; margin: 6px 0; }
+.pf-badges .badge { border: 1px solid var(--line); background: var(--card); margin: 0; font-size: 9px; padding: 1px 6px; letter-spacing: .02em; }
+.pf-since { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pf-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+.pf-head h3 { font-size: 12px; letter-spacing: .02em; margin: 0; }
+.pf-head .btn-sm { font-size: 11px; padding: 5px 10px; }
+.pf-bar { height: 5px; border-radius: 99px; background: var(--soft); overflow: hidden; margin: 4px 0 8px; }
+.pf-bar i { display: block; height: 100%; background: #5b4a3c; }
+.pf-row { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; font-weight: 700; line-height: 1.6; }
+.pf-key { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; font-family: var(--mono); font-size: 12px; word-break: break-all; }
+.pf-key span { flex: 1; }
+.pf-key button { background: none; border: 0; cursor: pointer; padding: 2px; }
+
+.pf-bar i.unl { background: #1d9bf0; }
+.pf-custom { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); gap: 8px; }
+.pf-custom-row { display: flex; gap: 6px; margin-top: 4px; }
+.pf-custom-row input { font-family: var(--mono); font-size: 12px; }
+.pf-custom-row .btn { flex: none; }

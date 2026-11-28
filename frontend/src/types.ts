@@ -1,0 +1,138 @@
+export interface DocSection { id: string; title: string; body: string }
+export interface FaqItem { q: string; a: string }
+export interface EndpointParam { name: string; in: 'body' | 'query'; required?: boolean; type: string; placeholder?: string }
+export interface EndpointDoc { method: 'GET' | 'POST'; path: string; description: string; params: EndpointParam[]; sample: unknown }
+export interface EndpointCategory { id: string; name: string; endpoints: EndpointDoc[] }
+export interface DocsPayload { docs: DocSection[]; faq: FaqItem[]; categories: EndpointCategory[] }
+export interface ChangelogEntry { version: string; date: string; items: string[] }
+
+export type PlanPeriod = 'harian' | 'mingguan' | 'bulanan' | 'custom';
+export interface PlanFeature { text: string; included: boolean }
+export interface Plan {
+  id: string;
+  name: string;
+  tagline?: string;
+  /** Harga per periode; null = belum ditetapkan (tampil "Hubungi admin"). */
+  prices: Partial<Record<PlanPeriod, string | null>>;
+  /** Harga angka (rupiah) per periode yang bisa dibeli otomatis; hanya paket berbayar. null = tidak dijual. */
+  priceValues?: Partial<Record<'harian' | 'mingguan' | 'bulanan', number | null>>;
+  priceSuffix?: string;
+  stats: string[];
+  cta: string;
+  features: PlanFeature[];
+  dailyLimit: number;
+  perMinute: number | null;
+  alightDaily: number | null;
+  maxKeys: number;
+  highlighted?: boolean;
+}
+export interface PlanCompareRow { feature: string; free: string | boolean | null; premium: string | boolean | null; enterprise: string | boolean | null }
+export interface Addon { id: string; name: string; description?: string; price?: string | null }
+export interface PlansPayload { plans: Plan[]; compare: PlanCompareRow[]; faq: FaqItem[]; addons: Addon[]; buyContactUrl: string | null; note: string }
+
+export interface StatsPayload {
+  since: string;
+  uptimeSeconds: number;
+  totalRequests: number;
+  successRate: number | null;
+  clientErrors: number;
+  serverErrors: number;
+  topEndpoints: { endpoint: string; count: number }[];
+  recent: { method: string; route: string; status: number; ms: number; at: string }[];
+  persistence: string;
+  registeredUsers: number;
+  activeKeys: number;
+  keyedRequestsTotal: number;
+  endpoints: number;
+  categories: number;
+}
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: 'user' | 'admin';
+  plan: string;
+  planName: string;
+  /** ISO waktu paket berbayar berakhir; null = permanen / Free / Owner. */
+  planExpiresAt?: string | null;
+  /** Owner: request unlimited permanen + centang biru. */
+  isOwner: boolean;
+  verified: boolean;
+  unlimited: boolean;
+  dailyLimit: number | null;
+  avatar: string | null;
+  hasPassword: boolean;
+  createdAt: string;
+}
+export type OrderStatus = 'pending' | 'paid' | 'expired' | 'cancelled';
+export interface Order {
+  id: string; plan: string; planName: string; period: string; days: number; amount: number; amountText: string;
+  /** Biaya gateway dan total yang dibayar pelanggan (amount + fee). */
+  fee: number; total: number; totalText: string; qrisImage: string | null;
+  status: OrderStatus; payUrl: string | null; createdAt: string; expiresAt: string; paidAt: string | null;
+}
+export interface AuthResult { token: string; user: User }
+
+export interface KeyRecord {
+  id: string;
+  label: string;
+  prefix: string;
+  last4: string;
+  custom: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+  total: number;
+}
+
+export interface LogItem { id: number; keyPrefix: string; method: string; route: string; status: number; ms: number; at: string }
+
+export interface Dashboard {
+  totalEndpoints: number;
+  categories: number;
+  todayRequests: number;
+  dailyLimit: number | null; // null = unlimited (Owner)
+  unlimited: boolean;
+  perMinute: number | null;
+  monthlyRequests: number;
+  totalRequests: number;
+  successRate: number | null;
+  avgLatencyMs: number | null;
+  activeKeys: number;
+  plan: { id: string; name: string };
+  traffic: { hour: string; requests: number; errors: number }[];
+  recent: LogItem[];
+}
+
+export interface LeaderRow { rank: number; name: string; plan: string; owner: boolean; requests: number }
+export interface FeedbackItem { id: number; message: string; rating: number | null; at: string }
+
+// Endpoint kustom buatan Owner (Custom Endpoints): kategori, path, dan cara merespons dibuat dari dashboard.
+export interface CustomEndpointParam { name: string; in: 'query' | 'body'; required: boolean; type: string; placeholder?: string }
+export interface CustomEndpoint {
+  id: string;
+  categoryName: string;
+  method: 'GET' | 'POST';
+  path: string;
+  description: string;
+  params: CustomEndpointParam[];
+  mode: 'static' | 'fetch' | 'code';
+  response?: Record<string, unknown>;
+  fetch?: { url: string; method: 'GET' | 'POST' };
+  code?: string; // mode code: isi kode (dibaca dari file di scrape/custom/)
+  file?: string; // mode code: nama file di folder scrape/custom/
+  enabled: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Hasil "Jalankan tes" di form kode (belum disimpan). `detected` = parameter yang ditemukan di dalam kode.
+export interface CustomEndpointTestResult {
+  ok: boolean;
+  ms: number;
+  output?: unknown;
+  error?: string;
+  logs: string[];
+  detected: CustomEndpointParam[];
+}

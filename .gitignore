@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.vercel/
+.env
+.env.*
+!.env.example
+!frontend/.env.production
+*.log
+.DS_Store
+coverage/
+backend/data/
+database/
+.wrangler/
+.dev.vars
+deploy/cloudflare/cloudflared/*.json
+deploy/cloudflare/cloudflared/cert.pem
+*.pem
+# File kode endpoint buatan Owner (bisa memuat rahasia)
+backend/src/scrape/custom/*
+!backend/src/scrape/custom/.gitkeep

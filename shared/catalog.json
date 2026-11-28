@@ -1,0 +1,322 @@
+{
+  "docs": [
+    {
+      "id": "getting-started",
+      "title": "Getting Started",
+      "body": "Rest Api Sakura adalah REST API JSON di https://sakurasoft.my.id. Masuk dengan Google (atau daftar dengan email), buat API key di Dashboard, lalu panggil endpoint dengan header X-API-Key. Semua endpoint berada di bawah prefix /api."
+    },
+    {
+      "id": "authentication",
+      "title": "Authentication",
+      "body": "Kirim API key lewat header X-API-Key (atau Authorization: Bearer sk_sakura_...). Key hanya tampil sekali saat dibuat dan disimpan server dalam bentuk hash. Key yang dicabut langsung ditolak dengan 401 INVALID_API_KEY. Login dashboard memakai Google OAuth atau email + password. Akun Owner hanya bisa masuk lewat Google dan boleh memakai API key custom (bebas isi, bisa diganti kapan saja)."
+    },
+    {
+      "id": "rate-limits",
+      "title": "Rate Limits",
+      "body": "Limit mengikuti paket akun: Free 100 request/hari dan 60 request/menit, Premium 600 request/hari tanpa limit per menit, Enterprise 3.000 request/hari dengan priority queue (reset 00:00 UTC). Alight Motion punya sub-limit harian sendiri (Free 5, Premium 50, Enterprise 200). Akun Owner tanpa batas permanen. Header X-RateLimit-Limit dan X-RateLimit-Remaining menunjukkan sisa kuota harian (bernilai unlimited untuk Owner). Saat habis, server membalas 429 DAILY_LIMIT, RATE_LIMITED (per menit), atau FEATURE_LIMIT (sub-limit fitur) dengan header Retry-After. Selain itu ada rate limit per IP (RATE_LIMIT_MAX per RATE_LIMIT_WINDOW_MS)."
+    },
+    {
+      "id": "errors",
+      "title": "Error Codes",
+      "body": "400 VALIDATION_ERROR / INVALID_URL / INVALID_EMAIL: input tidak valid. 401 API_KEY_REQUIRED / INVALID_API_KEY. 404 NOT_FOUND. 429 RATE_LIMITED / DAILY_LIMIT / FEATURE_LIMIT / COOLDOWN. 502/504 UPSTREAM_ERROR / UPSTREAM_TIMEOUT: layanan sumber gagal. 500 INTERNAL_ERROR."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Bagaimana mendapatkan API key?",
+      "a": "Masuk dengan Google (atau daftar dengan email), buka Dashboard, lalu buat key baru. Key utuh hanya ditampilkan sekali, jadi salin dan simpan di tempat aman."
+    },
+    {
+      "q": "Berapa kuota request harian?",
+      "a": "Free 100 request/hari (60/menit), Premium 600/hari, Enterprise 3.000/hari; reset 00:00 UTC. Akun Owner tidak dibatasi. Request yang ditolak karena kuota habis tidak dihitung."
+    },
+    {
+      "q": "Endpoint apa saja yang tersedia?",
+      "a": "Alight Motion (send, verify) dan TikTok downloader (/api/v1/tiktok/downloader). Daftar lengkap dan contoh respons ada di halaman Docs."
+    },
+    {
+      "q": "Apakah isi request saya disimpan?",
+      "a": "Tidak. Request log hanya menyimpan method, route, status, durasi, waktu, dan awalan key. Isi body, header, query, dan IP tidak dicatat."
+    },
+    {
+      "q": "Bagaimana cara upgrade paket?",
+      "a": "Buka Buy Plan. Harga dan pembayaran diatur pemilik situs; setelah pembayaran, admin mengaktifkan paket di akun kamu."
+    }
+  ],
+  "changelog": [
+    {
+      "version": "1.1.0",
+      "date": "2026-10-15",
+      "items": [
+        "Halaman Buy Plan baru: tab Free / Premium / Enterprise / Addons, pilihan periode, tabel perbandingan, dan FAQ",
+        "Limit paket diperbarui: Free 100 req/hari + 60 req/menit, Premium 600 req/hari, Enterprise 3.000 req/hari; sub-limit Alight Motion per paket",
+        "Owner: centang biru, request unlimited permanen (termasuk limit per menit dan per IP), dan API key custom yang bebas diganti",
+        "Foto profil: tambah dari kamera atau foto/album, bisa dihapus",
+        "Endpoint TikTok dipindah dari /api/v1/tiktok/download ke /api/v1/tiktok/downloader (hanya GET); endpoint lama dan POST dihapus"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-10-15",
+      "items": [
+        "Rilis awal Rest Api Sakura (tema sakura gelap)",
+        "Login email/password dan Google OAuth; admin tanpa batas kuota, user 100 request/hari",
+        "Endpoint scraper: Alight Motion (send, verify) dan TikTok downloader (GET/POST)",
+        "Fungsi tools (Base64, Hash, JSON, UUID, dll.) lewat /api/v1/tools/:slug/run dengan X-API-Key",
+        "Dashboard, request log, leaderboard, feedback, Docs, dan konfigurasi deploy Cloudflare"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "id": "free",
+      "name": "Free",
+      "tagline": "Cocok untuk pemula & testing",
+      "prices": {
+        "harian": "Gratis",
+        "mingguan": "Gratis",
+        "bulanan": "Gratis",
+        "custom": "Gratis"
+      },
+      "priceSuffix": "/ SELAMANYA",
+      "dailyLimit": null,
+      "perMinute": 60,
+      "alightDaily": 5,
+      "maxKeys": 3,
+      "stats": [
+        "100 Req/Hari",
+        "60 Req/Menit"
+      ],
+      "cta": "Start Free",
+      "features": [
+        {
+          "text": "Akses endpoint umum & standar",
+          "included": true
+        },
+        {
+          "text": "100 Request / Hari",
+          "included": true
+        },
+        {
+          "text": "Alight Motion (auto - send - verify) 5 req /hari",
+          "included": true
+        },
+        {
+          "text": "Netflix 5 req /hari",
+          "included": true
+        },
+        {
+          "text": "Priority Queue & Bebas rate-limit 60 req/min",
+          "included": false
+        },
+        {
+          "text": "Alight Motion Bulk Generator",
+          "included": false
+        },
+        {
+          "text": "Fitur Keamanan IP Whitelist (Lock API Key)",
+          "included": false
+        },
+        {
+          "text": "Custom API Key",
+          "included": false
+        }
+      ]
+    },
+    {
+      "id": "premium",
+      "name": "Premium",
+      "tagline": "Untuk proyek berkembang & bot",
+      "highlighted": true,
+      "prices": {
+        "harian": null,
+        "mingguan": null,
+        "bulanan": "Rp59.900",
+        "custom": null
+      },
+      "dailyLimit": 600,
+      "perMinute": null,
+      "alightDaily": 50,
+      "maxKeys": 20,
+      "stats": [
+        "600 Req/Hari",
+        "Bebas Rate-Limit"
+      ],
+      "cta": "Beli Premium",
+      "features": [
+        {
+          "text": "Akses semua fitur premium & Alight Motion",
+          "included": true
+        },
+        {
+          "text": "600 Request / Hari",
+          "included": true
+        },
+        {
+          "text": "Alight Motion (auto - send - verify) 50 req /hari (jeda 30s-1m setiap 5 req)",
+          "included": true
+        },
+        {
+          "text": "Netflix 50 req /hari",
+          "included": true
+        },
+        {
+          "text": "Bebas rate-limit 60 req/min",
+          "included": true
+        },
+        {
+          "text": "Fitur Keamanan IP Whitelist (Lock API Key maks 5 IP)",
+          "included": true
+        },
+        {
+          "text": "Alight Motion Bulk Generator (Khusus Enterprise)",
+          "included": false
+        },
+        {
+          "text": "Custom API Key (Khusus Enterprise)",
+          "included": false
+        }
+      ]
+    },
+    {
+      "id": "enterprise",
+      "name": "Enterprise",
+      "tagline": "Untuk skala besar & prioritas",
+      "prices": {
+        "harian": null,
+        "mingguan": null,
+        "bulanan": null,
+        "custom": null
+      },
+      "dailyLimit": 3000,
+      "perMinute": null,
+      "alightDaily": 200,
+      "maxKeys": 20,
+      "stats": [
+        "3.000 Req/Hari",
+        "Priority Queue"
+      ],
+      "cta": "Beli Enterprise",
+      "features": [
+        {
+          "text": "3.000 Request / Hari",
+          "included": true
+        },
+        {
+          "text": "Alight Motion (auto - send - verify) 200 req /hari",
+          "included": true
+        },
+        {
+          "text": "Alight Motion Bulk Generator 100 req /hari",
+          "included": true
+        },
+        {
+          "text": "Netflix Generator 200 req /hari",
+          "included": true
+        },
+        {
+          "text": "Priority Queue & bebas rate-limit",
+          "included": true
+        },
+        {
+          "text": "Fitur Keamanan IP Whitelist (Lock API Key maks 5 IP)",
+          "included": true
+        },
+        {
+          "text": "Custom API Key",
+          "included": true
+        },
+        {
+          "text": "Support VIP Prioritas",
+          "included": true
+        }
+      ]
+    }
+  ],
+  "plansNote": "Catatan: Request limit akan diperbarui setiap hari sesuai dengan paket yang aktif. Total request bersifat kumulatif dan tidak akan direset.",
+  "planCompare": [
+    {
+      "feature": "Request / Hari",
+      "free": "100 Req/Hari",
+      "premium": "600 Req/Hari",
+      "enterprise": "3.000 Req/Hari"
+    },
+    {
+      "feature": "Alight Motion (Auto/Send/Verify)",
+      "free": "5 Req/Hari",
+      "premium": "50 Req/Hari",
+      "enterprise": "200 Req/Hari"
+    },
+    {
+      "feature": "Alight Motion Bulk",
+      "free": false,
+      "premium": false,
+      "enterprise": "100 Req/Hari"
+    },
+    {
+      "feature": "Netflix Generator",
+      "free": "5 Req/Hari",
+      "premium": "50 Req/Hari",
+      "enterprise": "200 Req/Hari"
+    },
+    {
+      "feature": "IP Whitelist (Lock API Key)",
+      "free": false,
+      "premium": "Maks 5 IP",
+      "enterprise": "Maks 5 IP"
+    },
+    {
+      "feature": "Custom API Key",
+      "free": false,
+      "premium": false,
+      "enterprise": true
+    },
+    {
+      "feature": "Priority Queue & Rate Limit",
+      "free": "60 Req/Min",
+      "premium": "Bebas Limit",
+      "enterprise": "Priority Queue"
+    },
+    {
+      "feature": "Support Priority",
+      "free": "Community",
+      "premium": "Prioritas",
+      "enterprise": "VIP Prioritas"
+    }
+  ],
+  "planFaq": [
+    {
+      "q": "Apa itu SakuraApis Platform?",
+      "a": "SakuraApis adalah platform REST API dengan manajemen API key, dashboard pemakaian, request log, leaderboard, dan dokumentasi. Buat akun, generate API key, lalu panggil endpoint dengan header X-API-Key."
+    },
+    {
+      "q": "Bagaimana cara mendapatkan API Key?",
+      "a": "Masuk dengan Google atau daftar dengan email, buka Profile atau Dashboard, lalu generate API key. Key utuh hanya ditampilkan sekali, jadi salin dan simpan di tempat aman."
+    },
+    {
+      "q": "Apakah ada free tier?",
+      "a": "Ada. Paket Free gratis selamanya dengan 100 request/hari dan 60 request/menit, tanpa kartu kredit."
+    },
+    {
+      "q": "Bagaimana sistem rate limit bekerja?",
+      "a": "Setiap akun punya kuota harian (reset 00:00 UTC) dan, untuk Free, limit 60 request/menit. Sisa kuota ada di header X-RateLimit-Remaining. Saat habis, server membalas 429 dengan header Retry-After. Request yang ditolak tidak dihitung."
+    },
+    {
+      "q": "Bisakah saya menambahkan endpoint sendiri?",
+      "a": "Endpoint ditambahkan oleh pemilik situs lewat modul scraper di folder backend/src/scrape/, lalu otomatis muncul di Docs dan OpenAPI. Pengguna biasa tidak bisa menambah endpoint dari dashboard."
+    },
+    {
+      "q": "Apakah data saya aman?",
+      "a": "Password disimpan sebagai hash, API key hanya disimpan sebagai hash SHA-256, dan request log tidak menyimpan isi body, header, query, maupun IP."
+    },
+    {
+      "q": "Format response seperti apa yang digunakan?",
+      "a": "Semua endpoint membalas JSON. Respons sukses memuat success: true; error memakai bentuk { error: { code, message } } dengan kode HTTP yang sesuai."
+    },
+    {
+      "q": "Bisakah saya upgrade atau downgrade plan?",
+      "a": "Bisa kapan saja. Hubungi admin lewat tombol beli, sebutkan email akunmu, dan admin akan mengaktifkan paket yang kamu pilih."
+    }
+  ],
+  "addons": []
+}

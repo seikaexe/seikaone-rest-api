@@ -1,0 +1,58 @@
+/* Halaman Buy Plan — mengikuti layout referensi: tab plan 2x2, pilihan periode, kartu putih besar. */
+.pl-page { max-width: 560px; }
+.pl-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 4px; padding: 10px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); }
+.pl-tab { padding: 14px 6px; border: 0; border-radius: 14px; background: transparent; color: #5b4a3c; font: inherit; font-size: 15px; font-weight: 800; letter-spacing: .01em; cursor: pointer; }
+.pl-tab.on { background: #1c1917; color: #fff; }
+.pl-tab:not(.on):hover { background: var(--soft); }
+
+.pl-periods { display: flex; justify-content: center; gap: 2px; width: fit-content; max-width: 100%; margin: 14px auto 18px; padding: 8px; border: 1px solid var(--line); border-radius: 999px; overflow-x: auto; }
+.pl-period { flex: none; padding: 10px 14px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: #5b4a3c; font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .02em; cursor: pointer; }
+.pl-period.on { background: var(--card); border-color: var(--line); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+
+.pl-card { position: relative; display: grid; gap: 14px; padding: 26px 22px; background: #fff; border: 1px solid var(--line); border-radius: 24px; box-shadow: 0 6px 22px rgba(22, 17, 15, .07); margin-bottom: 12px; }
+.pl-hl { border: 2px solid var(--ink); }
+.pl-flag { position: absolute; top: -11px; right: 18px; padding: 3px 10px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.pl-name { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.pl-tagline { margin: -6px 0 0; color: #5b4a3c; font-size: 17px; }
+.pl-price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.pl-price strong { font-size: clamp(38px, 13vw, 60px); line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
+.pl-price strong.pl-price-na { font-size: 26px; letter-spacing: -.01em; color: #5b4a3c; }
+.pl-price span { font-size: 14px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5b4a3c; }
+.pl-stats { display: flex; justify-content: space-between; gap: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; font-family: var(--mono); font-size: 15px; color: #3b2f27; }
+.pl-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 16px; }
+.pl-list li { display: flex; align-items: center; gap: 14px; font-size: 17px; line-height: 1.35; }
+.pl-list li.off { color: #6b6058; }
+.pl-list li.off s { text-decoration-thickness: 1.5px; }
+.pl-list i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; }
+.pl-list i.ok { background: #d8f3e6; color: var(--ok); }
+.pl-list i.no { background: #fbe3e3; color: var(--err); }
+.pl-cta { display: flex; align-items: center; justify-content: center; margin-top: 8px; padding: 17px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font-size: 18px; font-weight: 600; text-align: center; cursor: pointer; box-shadow: 0 1px 0 var(--line); }
+.pl-cta { font-family: inherit; }
+.pl-cta:disabled { opacity: .6; cursor: wait; }
+.pl-cta:hover { background: var(--soft); }
+.pl-cta-dark { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.pl-cta-dark:hover { background: #2c2420; }
+.pl-cta-on { cursor: default; color: var(--ok); border-color: #b8e3cf; background: #effaf4; }
+.pl-note { margin: 4px 0 24px; }
+.pl-owner { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #b9dcf7; border-radius: 12px; background: #eef7fe; color: #0b5a94; font-size: 13px; font-weight: 600; }
+
+.pl-section { margin-top: 28px; }
+.pl-h2 { margin: 4px 0 4px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.pl-compare { margin-top: 12px; padding: 8px 12px; }
+.pl-compare td, .pl-compare th { white-space: nowrap; }
+.pl-compare td:first-child { white-space: normal; min-width: 150px; font-weight: 600; }
+.pl-yes { color: var(--ok); }
+.pl-no { color: var(--muted); opacity: .6; }
+.pl-final { margin-top: 28px; text-align: center; display: grid; gap: 8px; justify-items: center; padding: 22px 16px; }
+.pl-final-cta { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+
+/* Checkout + editor harga Owner */
+.pl-order { margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; line-height: 1.5; }
+.pl-order-ok { border-color: #b8e3cf; background: #effaf4; color: var(--ok); font-weight: 600; }
+.pl-order-bad { border-color: #efc6c6; background: #fdf0f0; color: var(--err); }
+.pl-editor { display: grid; gap: 10px; margin-bottom: 12px; padding: 18px; border: 1px dashed var(--line); border-radius: 18px; background: var(--card); }
+.pl-editor h3 { margin: 0; font-size: 16px; font-weight: 800; }
+.pl-editor p { margin: 0; }
+.pl-editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.pl-editor-grid label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; }
+.pl-editor .btn { justify-self: start; }

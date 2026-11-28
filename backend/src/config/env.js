@@ -1,0 +1,88 @@
+import dotenv from 'dotenv';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Muat .env dari cwd, lalu dari root repo (tidak menimpa variabel yang sudah ada).
+dotenv.config();
+dotenv.config({ path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.env') });
+
+const num = (v, d) => (Number.isFinite(Number(v)) && v !== undefined && v !== '' ? Number(v) : d);
+const list = (v) => (v || '').split(',').map((s) => s.trim()).filter(Boolean);
+const bool = (v, d = false) => (v === undefined || v === '' ? d : ['1', 'true', 'yes', 'on'].includes(String(v).toLowerCase()));
+const origin = (v, d) => String(v || d).trim().replace(/\/+$/, '');
+
+const port = num(process.env.PORT, 4000);
+// Satu domain produksi. Di Vercel, pakai URL deployment bila PUBLIC_API_URL tidak diisi.
+const SITE_URL = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://sakurasoft.my.id';
+const production = (process.env.NODE_ENV || 'development') === 'production';
+const publicApiUrl = origin(process.env.PUBLIC_API_URL, production ? SITE_URL : `http://localhost:${port}`);
+const frontendUrl = origin(process.env.FRONTEND_URL, production ? SITE_URL : 'http://localhost:5173');
+
+// TRUST_PROXY: "true", angka (jumlah hop), atau kosong (default 1 hop, cocok di belakang nginx/cloudflared).
+const trustProxyRaw = process.env.TRUST_PROXY;
+const trustProxy = trustProxyRaw === undefined || trustProxyRaw === '' ? 1 : trustProxyRaw === 'true' ? true : trustProxyRaw === 'false' ? false : num(trustProxyRaw, 1);
+
+export const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  port,
+  siteUrl: SITE_URL,
+  publicApiUrl,
+  frontendUrl,
+  corsOrigins: list(process.env.CORS_ORIGINS || frontendUrl),
+  trustProxy,
+  // true bila origin hanya bisa dijangkau lewat Cloudflare (Tunnel): pakai CF-Connecting-IP sebagai IP klien.
+  behindCloudflare: bool(process.env.BEHIND_CLOUDFLARE, false),
+  rateLimitWindowMs: num(process.env.RATE_LIMIT_WINDOW_MS, 60_000),
+  rateLimitMax: num(process.env.RATE_LIMIT_MAX, 120),
+  requestTimeoutMs: num(process.env.REQUEST_TIMEOUT_MS, 30_000),
+  // Penyimpanan data (user, API key, log). "memory" = tidak menulis file (dipakai untuk tes).
+  // Vercel filesystem read-only; /tmp writable tapi per-instance dan tidak persisten.
+  dataDir: process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/sakuraapis-data' : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../data')),
+  // Email admin. Admin hanya diberikan bila email terverifikasi Google. Admin: kuota request tanpa batas.
+  adminEmails: list(process.env.ADMIN_EMAILS || 'seikageen@gmail.com').map((e) => e.toLowerCase()),
+  // Limit harian user biasa (request per hari UTC per akun).
+  freeDailyLimit: num(process.env.FREE_DAILY_LIMIT, 100),
+  // Kontak untuk pembelian paket (WhatsApp/Telegram/email). Kosong = tombol beli tidak ditampilkan.
+  buyContactUrl: process.env.BUY_CONTACT_URL || '',
+  // Google OAuth 2.0 (authorization code + PKCE). Kosong = tombol Google dinonaktifkan.
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    // GOOGLE_CALLBACK_URL diterima sebagai alias (nama yang sering dipakai tutorial Google).
+    redirectUri: process.env.GOOGLE_REDIRECT_URI || process.env.GOOGLE_CALLBACK_URL || `${publicApiUrl}/api/auth/google/callback`,
+  },
+  // Payment gateway pembelian paket. Kosong PAY_API_KEY = checkout otomatis nonaktif (tombol beli jatuh ke BUY_CONTACT_URL).
+  pay: {
+    baseUrl: origin(process.env.PAY_BASE_URL, 'https://pay.piantech.cc.cd'),
+    apiKey: process.env.PAY_API_KEY || '',
+    // Rahasia di URL webhook (?token=...) supaya hanya gateway yang bisa memicu pengecekan. Kosong = dibuat dari secret sesi.
+    webhookSecret: process.env.PAY_WEBHOOK_SECRET || '',
+    timeoutMs: num(process.env.PAY_TIMEOUT_MS, 15_000),
+    // Batas memakai ulang tagihan yang sama saat user klik beli lagi. Kedaluwarsa invoice sebenarnya ditentukan gateway.
+    orderTtlMinutes: num(process.env.PAY_ORDER_TTL_MINUTES, 30),
+  },
+  cookieSecure: publicApiUrl.startsWith('https://'),
+  tiktok: {
+    providerUrl: process.env.TIKTOK_PROVIDER_URL || 'https://www.tikwm.com/api/',
+    timeoutMs: num(process.env.TIKTOK_TIMEOUT_MS, 15_000),
+  },
+  alight: {
+    apiKey: process.env.ALIGHT_API_KEY || '',
+    timeoutMs: num(process.env.ALIGHT_TIMEOUT_MS, 15_000),
+    sendCooldownMs: num(process.env.ALIGHT_SEND_COOLDOWN_MS, 60_000),
+  },
+};
+
+// Cookie state OAuth bersifat per-host: /start dan /callback harus di host yang sama, kalau tidak callback
+// selalu gagal dengan GOOGLE_STATE_INVALID. Beri peringatan jelas saat boot, bukan teka-teki di produksi.
+if (env.google.clientId && env.google.clientSecret) {
+  try {
+    const apiHost = new URL(publicApiUrl).host;
+    const cbHost = new URL(env.google.redirectUri).host;
+    if (apiHost !== cbHost) {
+      console.warn(`[google] PERINGATAN: redirect URI (${cbHost}) beda host dengan PUBLIC_API_URL (${apiHost}); cookie state tidak akan terkirim ke callback. Samakan keduanya.`);
+    }
+  } catch {
+    console.warn('[google] PERINGATAN: GOOGLE_REDIRECT_URI / PUBLIC_API_URL bukan URL yang valid.');
+  }
+}

@@ -1,0 +1,41 @@
+# Produksi di belakang Cloudflare Tunnel di satu domain: https://sakurasoft.my.id
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Tunnel bertoken (disarankan): buat tunnel di Zero Trust > Networks > Tunnels, isi TUNNEL_TOKEN di .env,
+# lalu tambah Public Hostname: sakurasoft.my.id -> http://frontend:80
+# (frontend/nginx melayani halaman dan meneruskan /api/ ke backend; backend tidak membuka port ke internet).
+services:
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DATA_DIR: /data
+      SCRAPE_CUSTOM_DIR: /data/scrape
+      BEHIND_CLOUDFLARE: "true"
+      PUBLIC_API_URL: https://sakurasoft.my.id
+      FRONTEND_URL: https://sakurasoft.my.id
+      CORS_ORIGINS: https://sakurasoft.my.id
+    expose: ["4000"]
+    volumes: ["sakuraapis-data:/data"]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args: { VITE_API_URL: https://sakurasoft.my.id/api }
+    depends_on: [backend]
+    expose: ["80"]
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?isi TUNNEL_TOKEN di .env}
+    depends_on: [frontend]
+    restart: unless-stopped
+
+volumes:
+  sakuraapis-data:
