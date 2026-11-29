@@ -114,7 +114,7 @@ docker compose up --build   # UI di :8080, data di volume sakuraapis-data (nama 
 Struktur singkat ada di atas, konfigurasi ada di `.env.example`.
 
 ## Deploy Vercel
-Import repo ini di https://vercel.com/new. Biarkan Root Directory `.`, Framework `Vite`, Build Command `npm run build` (kompilasi TypeScript backend ke `backend/dist`, lalu build frontend), Output Directory `frontend/dist`. `vercel.json` sudah mengatur route `/api/*` ke satu Vercel Function dan fallback SPA untuk frontend.
+Import repo ini di https://vercel.com/new. **Root Directory harus `./` (folder utama repository), bukan `frontend/` atau `backend/`**, karena ini monorepo npm workspaces. Gunakan Framework `Vite`, Install Command `npm ci --include=dev`, Build Command `npm run build`, dan Output Directory `frontend/dist`. Build root menjalankan TypeScript backend ke `backend/dist`, lalu Vite ke `frontend/dist`. `api/index.mjs` menjadi satu entry point serverless untuk `/api/*`; `vercel.json` mengarahkan request API ke sana dan semua rute non-API ke `index.html` untuk SPA. File katalog `shared/catalog.json` disertakan ke Function.
 
 Set environment variables di Vercel (Dashboard -> Project -> Settings -> Environment Variables). Isi dengan domain yang dipakai:
 

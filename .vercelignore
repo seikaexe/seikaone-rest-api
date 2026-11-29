@@ -1,0 +1,19 @@
+# Dependencies and generated output are rebuilt by Vercel
+node_modules
+**/node_modules
+.vercel
+.git
+coverage
+frontend/dist
+backend/dist
+dist
+
+# Never upload local secrets or local database files
+.env
+.env.*
+!.env.example
+backend/data/**
+
+# Owner-created endpoint code may contain private implementation details
+backend/src/scrape/custom/*
+!backend/src/scrape/custom/.gitkeep
