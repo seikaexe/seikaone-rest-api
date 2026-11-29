@@ -15,6 +15,13 @@ const PAGE_HEADERS: Record<string, string> = {
   'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
   'Cache-Control': 'no-cache',
   Pragma: 'no-cache',
+  'Upgrade-Insecure-Requests': '1',
+  'Sec-CH-UA': '"Google Chrome";v="124", "Chromium";v="124", "Not-A.Brand";v="99"',
+  'Sec-CH-UA-Mobile': '?1',
+  'Sec-CH-UA-Platform': '"Android"',
+  'Sec-Fetch-Dest': 'document',
+  'Sec-Fetch-Mode': 'navigate',
+  'Sec-Fetch-Site': 'none',
 };
 const TIKTOK_HOST_RE = /^(?:[a-z0-9-]+\.)*tiktok\.com$/i;
 const CDN_SUFFIXES = [
@@ -78,7 +85,9 @@ export function normalizeUrl(input: unknown): string {
 
 function collectCookies(res: Response, jar: Map<string, string>) {
   const getSetCookie = (res.headers as Headers & { getSetCookie?: () => string[] }).getSetCookie;
-  const lines = getSetCookie?.call(res.headers) ?? [];
+  const fromList = getSetCookie?.call(res.headers) ?? [];
+  const single = res.headers.get('set-cookie');
+  const lines = fromList.length ? fromList : single ? [single] : [];
   for (const line of lines) {
     const pair = line.split(';', 1)[0];
     const i = pair.indexOf('=');
@@ -87,16 +96,31 @@ function collectCookies(res: Response, jar: Map<string, string>) {
 }
 const cookieHeader = (jar: Map<string, string>) => [...jar].map(([k, v]) => `${k}=${v}`).join('; ').slice(0, 1500);
 
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(new DOMException('Aborted', 'AbortError')); return; }
+    const timer = setTimeout(() => { signal.removeEventListener('abort', onAbort); resolve(); }, ms);
+    const onAbort = () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')); };
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 async function safeFetch(startUrl: string, allow: (host: string) => boolean, jar: Map<string, string>, signal: AbortSignal): Promise<Response> {
   let current = safeUrl(startUrl, allow).toString();
+  let referer = '';
   for (let hop = 0; hop < 8; hop++) {
     const headers = { ...PAGE_HEADERS };
+    if (referer) {
+      headers.Referer = referer;
+      headers['Sec-Fetch-Site'] = 'same-site';
+    }
     if (jar.size) headers.Cookie = cookieHeader(jar);
     const response = await fetch(current, { headers, redirect: 'manual', signal });
     collectCookies(response, jar);
     const location = response.headers.get('location');
     if (response.status >= 300 && response.status < 400 && location) {
       const next = new URL(location, current).toString();
+      referer = current;
       current = safeUrl(next, allow).toString();
       await response.body?.cancel().catch(() => {});
       continue;
@@ -194,7 +218,17 @@ export async function resolveTikTok(inputUrl: string): Promise<MediaResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await safeFetch(source, isTikTokHost, jar, controller.signal);
+    let response = await safeFetch(source, isTikTokHost, jar, controller.signal);
+    for (let attempt = 0; attempt < 2 && [429, 503].includes(response.status); attempt++) {
+      const retryAfter = Number(response.headers.get('retry-after'));
+      const wait = Math.min(
+        Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 800 * 2 ** attempt,
+        5_000,
+      );
+      await response.body?.cancel().catch(() => {});
+      await sleep(wait + Math.floor(Math.random() * 250), controller.signal);
+      response = await safeFetch(source, isTikTokHost, jar, controller.signal);
+    }
     if (!response.ok) throw new AppError(response.status === 429 ? 429 : 502, response.status === 429 ? 'TIKTOK_RATE_LIMIT' : 'TIKTOK_HTTP_ERROR', `TikTok membalas HTTP ${response.status}`);
     const html = await response.text();
     const item = extractItem(html);
