@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { api } from '../services/api';
+import { Link } from 'react-router-dom';
+import { api, apiKeyStore } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { CodeBlock } from '../components/CodeBlock';
@@ -38,9 +39,15 @@ function buildSnippet(tab: Exclude<Tab, 'test'>, ep: EndpointDoc, vals: Record<s
 function Endpoint({ ep }: { ep: EndpointDoc }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('test');
-  const [key, setKey] = useState(() => { try { return sessionStorage.getItem('seikaone_last_key') || localStorage.getItem('seikaone_last_key') || ''; } catch { return ''; } });
+  const [key, setKey] = useState(() => apiKeyStore.get());
+  useEffect(() => {
+    const syncKey = () => setKey(apiKeyStore.get());
+    syncKey();
+    window.addEventListener('sakuraapis-key-updated', syncKey);
+    window.addEventListener('storage', syncKey);
+    return () => { window.removeEventListener('sakuraapis-key-updated', syncKey); window.removeEventListener('storage', syncKey); };
+  }, []);
   const [vals, setVals] = useState<Record<string, string>>({});
-  useEffect(() => { const syncKey = () => { try { setKey(sessionStorage.getItem('seikaone_last_key') || localStorage.getItem('seikaone_last_key') || ''); } catch { /* storage optional */ } }; window.addEventListener('seikaone-key-updated', syncKey); window.addEventListener('storage', syncKey); return () => { window.removeEventListener('seikaone-key-updated', syncKey); window.removeEventListener('storage', syncKey); }; }, []);
   const [result, setResult] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
@@ -70,8 +77,8 @@ function Endpoint({ ep }: { ep: EndpointDoc }) {
         <div className="dx-detail">
           <div className="dx-field">
             <label>API Key</label>
-            <input type="password" value={key} readOnly placeholder="Generate API key di Profile" autoComplete="off" />
-            {!key && <small className="muted">Buat API key di Profile. Key yang baru dibuat akan terisi otomatis di sini.</small>}
+            <input type="password" value={key} readOnly placeholder="Belum ada API key" autoComplete="off" />
+            {!key && <small className="muted">Belum ada API key. Buat di <Link to="/dashboard">Dashboard</Link>; key akan terisi otomatis di sini.</small>}
           </div>
           <span className="dx-label">Parameters</span>
           {ep.params.map((p) => (

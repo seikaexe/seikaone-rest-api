@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Copy, Eye, EyeOff, ImagePlus, Shuffle, Trash2 } from 'lucide-react';
+import { Camera, Copy, Eye, EyeOff, ImagePlus, RefreshCw, Shuffle, Trash2 } from 'lucide-react';
 import { api, apiKeyStore } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -90,18 +90,6 @@ export default function Profile() {
     if (data?.active && !window.confirm('Key lama akan dihapus permanen. Lanjut?')) return;
     void run(async () => { const r = await api.rotateKey(); remember(r.key); toast('API key baru dibuat. Salin sekarang.', 'success'); retry(); });
   };
-  const deleteActive = () => {
-    if (!a || !window.confirm('Hapus API key ini secara permanen? Key langsung tidak bisa dipakai lagi dan tidak akan muncul di daftar.')) return;
-    void run(async () => {
-      await api.deleteKey(a.id);
-      const saved = apiKeyStore.get();
-      if (saved.startsWith(a.prefix) && saved.endsWith(a.last4)) apiKeyStore.clearIf(saved);
-      setFresh(null);
-      setShow(false);
-      toast('API key dihapus permanen', 'success');
-      retry();
-    });
-  };
   const saveCustom = (e: FormEvent) => {
     e.preventDefault();
     const key = custom.trim();
@@ -169,16 +157,16 @@ export default function Profile() {
       </div>
 
       <div className="card block">
-        <div className="pf-head"><h3>API Key Management</h3><div className="row-actions"><button className="btn btn-line btn-sm" onClick={rotate} disabled={busy}>{a ? 'Generate ulang' : 'Generate API key'}</button>{a && <button className="btn btn-danger btn-sm" onClick={deleteActive} disabled={busy}><Trash2 size={13} /> Hapus</button>}</div></div>
+        <div className="pf-head"><h3>API Key Management</h3><div className="row-actions">{a && <button className="btn btn-line btn-sm" onClick={rotate} disabled={busy}><RefreshCw size={13} /> Rotate</button>}</div></div>
         <span className="pf-label">Kunci akses utama{a?.custom ? ' · custom' : ''}</span>
         <div className="pf-key">
           <span>{fullKey && show ? fullKey : masked}</span>
           {fullKey && <button onClick={() => setShow(!show)} aria-label="Tampilkan atau sembunyikan key">{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
           <button onClick={copy} aria-label="Copy API key"><Copy size={15} /></button>
         </div>
-        <p className="muted small pf-note">Status: {a ? 'Aktif' : 'Belum dibuat'} · Total digunakan: {fmt(a?.total)}. Pakai lewat header <code>X-API-Key</code>.</p>
+        <p className="muted small pf-note">{a ? '' : <>Belum ada API key. Buat di <Link to="/dashboard">Dashboard</Link>. </>}Status: {a ? 'Aktif' : 'Belum dibuat'} · Total digunakan: {fmt(a?.total)}. Pakai lewat header <code>X-API-Key</code>.</p>
 
-        {user.isOwner && (
+        {user.isOwner && a && (
           <form className="form pf-custom" onSubmit={saveCustom}>
             <label>
               Custom API Key (khusus Owner)
