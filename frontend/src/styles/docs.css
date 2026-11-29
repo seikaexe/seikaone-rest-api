@@ -1,0 +1,20 @@
+.dx-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.dx-stat { padding: 12px 14px; }
+.dx-stat small { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.dx-stat strong { font-size: 22px; font-weight: 800; }
+.dx-search { width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); margin-bottom: 12px; }
+.dx-cat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+.dx-cat-head { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: none; border: 0; font-weight: 700; cursor: pointer; text-align: left; }
+.dx-cat-head svg { transition: transform .15s; }
+.dx-cat-head[aria-expanded='true'] svg { transform: rotate(180deg); }
+.dx-ep { padding: 14px 16px; border-top: 1px solid var(--line); }
+.dx-path { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 13px; font-weight: 600; word-break: break-all; }
+.dx-ep p { color: var(--muted); font-size: 13px; margin: 8px 0; }
+.dx-detail { margin-top: 10px; display: grid; gap: 10px; }
+.dx-field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+.dx-field label i { color: var(--err); font-style: normal; }
+.dx-field input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
+.dx-tabs { display: flex; gap: 14px; border-bottom: 1px solid var(--line); }
+.dx-tabs button { background: none; border: 0; padding: 8px 0; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; }
+.dx-tabs button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
+.dx-label { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }

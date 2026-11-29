@@ -1,0 +1,5 @@
+# Cloudflare Pages (frontend). Deploy dari root repo:
+#   npm run build:prod && npx wrangler pages deploy frontend/dist --project-name sakurasoft
+name = "sakurasoft"
+pages_build_output_dir = "../../frontend/dist"
+compatibility_date = "2026-10-01"

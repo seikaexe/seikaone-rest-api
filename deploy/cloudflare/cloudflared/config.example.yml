@@ -1,0 +1,11 @@
+# Tunnel yang dikelola lokal (alternatif dari tunnel bertoken). Salin ke config.yml, ganti <TUNNEL_ID>.
+# File credentials <TUNNEL_ID>.json dibuat oleh `cloudflared tunnel create` dan JANGAN di-commit.
+# Satu domain saja: https://seikaone.my.id. Container frontend (nginx) melayani halaman
+# dan meneruskan /api/ ke backend, jadi tunnel cukup menunjuk ke frontend.
+tunnel: <TUNNEL_ID>
+credentials-file: /etc/cloudflared/<TUNNEL_ID>.json
+
+ingress:
+  - hostname: seikaone.my.id
+    service: http://frontend:80
+  - service: http_status:404

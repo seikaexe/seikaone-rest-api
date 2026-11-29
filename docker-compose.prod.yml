@@ -1,0 +1,43 @@
+# Produksi di belakang Cloudflare Tunnel di satu domain: https://seikaone.my.id
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Tunnel bertoken (disarankan): buat tunnel di Zero Trust > Networks > Tunnels, isi TUNNEL_TOKEN di .env,
+# lalu tambah Public Hostname: seikaone.my.id -> http://frontend:80
+# (frontend/nginx melayani halaman dan meneruskan /api/ ke backend; backend tidak membuka port ke internet).
+services:
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DATA_DIR: /data
+      SCRAPE_CUSTOM_DIR: /data/scrape
+      BEHIND_CLOUDFLARE: "true"
+      PUBLIC_API_URL: https://seikaone.my.id
+      FRONTEND_URL: https://seikaone.my.id
+      CORS_ORIGINS: https://seikaone.my.id
+      # Harus persis sama dengan Authorized redirect URI di Google Console (mengalahkan nilai dari .env).
+      GOOGLE_REDIRECT_URI: https://seikaone.my.id/api/auth/google/callback
+    expose: ["4000"]
+    volumes: ["sakuraapis-data:/data"]
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args: { VITE_API_URL: https://seikaone.my.id/api }
+    depends_on: [backend]
+    expose: ["80"]
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?isi TUNNEL_TOKEN di .env}
+    depends_on: [frontend]
+    restart: unless-stopped
+
+volumes:
+  sakuraapis-data:

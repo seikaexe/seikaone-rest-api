@@ -1,0 +1,72 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Info, Save } from 'lucide-react';
+import { api } from '../services/api';
+import { useFetch } from '../hooks/useFetch';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { ErrorState, Loading, PageHead, fmtDate } from '../components/ui';
+
+export default function Information() {
+  usePageMeta('Information', 'Informasi layanan Seika One.');
+  const { user } = useAuth();
+  const toast = useToast();
+  const { data, error, loading, retry } = useFetch((s) => api.site(s));
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!data) return;
+    setTitle(data.information.title);
+    setBody(data.information.body);
+  }, [data]);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api.setInformation(title, body);
+      toast('Information disimpan', 'success');
+      retry();
+    } catch (err) {
+      toast((err as Error).message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="container section narrow">
+      <PageHead eyebrow={user?.isOwner ? 'Owner' : 'Pages'} title="Information" desc="Pengumuman dan informasi layanan." />
+      {loading && <Loading />}
+      {error && <ErrorState message={error.message} onRetry={retry} />}
+      {data && (
+        <>
+          <div className="card block">
+            <div className="block-head">
+              <h3><Info size={14} /> {data.information.title || 'Belum ada informasi'}</h3>
+              <span className="muted small">{fmtDate(data.information.updatedAt)}</span>
+            </div>
+            <p className="info-body small">{data.information.body || 'Owner belum mengisi informasi.'}</p>
+          </div>
+
+          {user?.isOwner && (
+            <form className="card block form-grid" onSubmit={save}>
+              <h3>Edit Information</h3>
+              <label>Judul
+                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Judul informasi" />
+              </label>
+              <label>Isi
+                <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} maxLength={20000} placeholder="Tulis pengumuman untuk pengguna…" />
+              </label>
+              <div className="form-actions">
+                <button className="btn btn-dark" disabled={busy}><Save size={14} /> {busy ? 'Menyimpan…' : 'Simpan'}</button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

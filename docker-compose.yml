@@ -1,0 +1,30 @@
+# Pengembangan/uji lokal: UI di http://localhost:8080 (nginx mem-proxy /api ke backend).
+services:
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "4000"
+      DATA_DIR: "/data"
+      SCRAPE_CUSTOM_DIR: "/data/scrape"
+      PUBLIC_API_URL: "http://localhost:8080"
+      FRONTEND_URL: "http://localhost:8080"
+      CORS_ORIGINS: "http://localhost:8080"
+      # Harus sama dengan Authorized redirect URI di Google Console (mengalahkan nilai dari .env).
+      GOOGLE_REDIRECT_URI: "http://localhost:8080/api/auth/google/callback"
+    expose: ["4000"]
+    volumes: ["sakuraapis-data:/data"]
+    restart: unless-stopped
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args: { VITE_API_URL: /api }
+    ports: ["8080:80"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+volumes:
+  sakuraapis-data:
