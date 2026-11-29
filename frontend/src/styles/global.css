@@ -249,6 +249,5 @@ textarea { resize: vertical; }
 /* Tombol aksi berdekatan pada tabel dan header kartu */
 .row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 
-/* Nama brand SEIKA ONE */
-.seika-name, .brand span, .hero h1 span, .drawer-note { color: #6D5AE6; text-transform: uppercase; }
-.hero h1 span { background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+/* Hanya tulisan besar SEIKA ONE di halaman utama yang berwarna ungu */
+.hero h1 span { color: #6D5AE6; background: none; -webkit-background-clip: border-box; background-clip: border-box; }

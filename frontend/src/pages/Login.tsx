@@ -94,7 +94,7 @@ export default function Login() {
       <div className="au-shell">
         <aside className="au-side" aria-hidden="true">
           <div>
-            <span className="au-brand"><Logo size={26} /> <span className="seika-name">Seika One</span></span>
+            <span className="au-brand"><Logo size={26} /> Seika One</span>
             <h2>REST API dengan manajemen API key</h2>
             <p>Satu akun untuk membuat key, memantau pemakaian, dan memanggil endpoint</p>
           </div>
@@ -106,7 +106,7 @@ export default function Login() {
         </aside>
 
         <div className="au-main">
-          <div className="au-mobile-brand"><Logo size={24} /> <span className="seika-name">Seika One</span></div>
+          <div className="au-mobile-brand"><Logo size={24} /> Seika One</div>
           <h1>{isRegister ? 'Buat akun baru' : 'Selamat datang kembali'}</h1>
           <p className="au-sub">{isRegister ? 'Daftar untuk mendapatkan API key' : 'Masuk untuk membuka dashboard'}</p>
 
