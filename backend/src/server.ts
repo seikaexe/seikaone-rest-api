@@ -6,7 +6,7 @@ import { googleEnabled } from './services/google.ts';
 const server = createApp().listen(env.port, () => {
   console.log(`Seika One API listening on :${env.port} (${env.nodeEnv}) | penyimpanan: ${storageMode}`);
   if (googleEnabled()) console.log(`[google] AKTIF | redirect URI: ${env.google.redirectUri}`);
-  else console.warn(`[google] NONAKTIF: ${env.google.clientId ? 'GOOGLE_CLIENT_SECRET' : 'GOOGLE_CLIENT_ID'} kosong. Isi di .env lalu restart backend.`);
+  else console.warn(`[google] NONAKTIF: ${env.google.clientId ? 'GOOGLE_CLIENT_SECRET' : 'GOOGLE_CLIENT_ID'} kosong, isi di .env lalu restart backend`);
 });
 
 for (const sig of ['SIGINT', 'SIGTERM']) {

@@ -52,17 +52,17 @@ const done = (msg: Record<string, unknown>) => parentPort!.postMessage({ ...msg,
 
 try {
   const handler = new vm.Script(`${source}\n;handler;`, { filename: 'endpoint.js' }).runInContext(context, { timeout: timeoutMs });
-  if (typeof handler !== 'function') throw new Error('Fungsi "handler" tidak ditemukan.');
+  if (typeof handler !== 'function') throw new Error('Fungsi "handler" tidak ditemukan');
 
   (context as Record<string, unknown>).__args = { params, query, body, fetch: safeFetch, log };
   // `timeout` membatasi bagian sinkron kode; bagian async dibatasi timer di thread utama.
   const result = await vm.runInContext('handler(__args)', context, { timeout: timeoutMs });
 
   const json = result === undefined ? '{}' : JSON.stringify(result);
-  if (json === undefined) throw new Error('Hasil harus berupa object/array/teks/angka (bukan fungsi).');
-  if (json.length > MAX_RESULT_CHARS) throw new Error('Hasil terlalu besar (maks. 1 juta karakter).');
+  if (json === undefined) throw new Error('Hasil harus berupa object/array/teks/angka (bukan fungsi)');
+  if (json.length > MAX_RESULT_CHARS) throw new Error('Hasil terlalu besar (maks 1 juta karakter)');
   done({ ok: true, result: JSON.parse(json) });
 } catch (e: any) {
-  if (e?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') done({ ok: false, timeout: true, message: 'Kode berjalan terlalu lama.' });
+  if (e?.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT') done({ ok: false, timeout: true, message: 'Kode berjalan terlalu lama' });
   else done({ ok: false, message: String(e?.message ?? e).slice(0, 300) });
 }

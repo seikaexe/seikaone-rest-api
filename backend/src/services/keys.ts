@@ -27,7 +27,7 @@ export function createKey(user: User, label: string) {
   const db = getDb();
   const { maxKeys: max, plan } = quotaFor(user);
   const active = db.keys.filter((k) => k.userId === user.id && !k.revokedAt).length;
-  if (active >= max) throw new AppError(409, 'KEY_LIMIT', `Batas ${max} API key aktif untuk paket ${plan.name} sudah tercapai.`);
+  if (active >= max) throw new AppError(409, 'KEY_LIMIT', `Batas ${max} API key aktif untuk paket ${plan.name} sudah tercapai`);
   const raw = `sk_${randomBytes(32).toString('base64url')}`;
   const rec: ApiKeyRecord = {
     id: randomUUID(), userId: user.id, label, prefix: raw.slice(0, 14), last4: raw.slice(-4),
@@ -41,7 +41,7 @@ export function createKey(user: User, label: string) {
 export function revokeKey(userId: string, id: string) {
   const db = getDb();
   const index = db.keys.findIndex((x) => x.id === id && x.userId === userId);
-  if (index < 0) throw new AppError(404, 'NOT_FOUND', 'API key tidak ditemukan.');
+  if (index < 0) throw new AppError(404, 'NOT_FOUND', 'API key tidak ditemukan');
   // Hapus record sepenuhnya, bukan menandainya revoked, sehingga tidak tertinggal di daftar key.
   db.keys.splice(index, 1);
   save();
@@ -70,14 +70,14 @@ const CUSTOM_KEY_RE = /^[A-Za-z0-9_.-]{16,100}$/;
 export const isValidCustomKey = (raw: unknown): raw is string => typeof raw === 'string' && CUSTOM_KEY_RE.test(raw);
 
 export function setCustomKey(user: User, raw: unknown) {
-  if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'Custom API key khusus Owner.');
+  if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'Custom API key khusus Owner');
   if (!isValidCustomKey(raw)) {
-    throw new AppError(400, 'VALIDATION_ERROR', 'API key custom 16-100 karakter, hanya huruf, angka, titik (.), strip (-), dan underscore (_).');
+    throw new AppError(400, 'VALIDATION_ERROR', 'API key custom 16-100 karakter, hanya huruf, angka, titik (.), strip (-), dan underscore (_)');
   }
   const db = getDb();
   const hash = sha256(raw);
   if (db.keys.some((k) => k.hash === hash && !k.revokedAt && k.userId !== user.id)) {
-    throw new AppError(409, 'KEY_TAKEN', 'API key itu tidak bisa dipakai. Pilih isi yang lain.');
+    throw new AppError(409, 'KEY_TAKEN', 'API key itu tidak bisa dipakai, pilih isi yang lain');
   }
   const now = new Date().toISOString();
   db.keys = db.keys.filter((k) => k.userId !== user.id);

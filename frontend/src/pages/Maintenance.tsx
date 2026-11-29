@@ -8,7 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { ErrorState, Loading, PageHead, fmtDate } from '../components/ui';
 
 export default function Maintenance() {
-  usePageMeta('Maintenance', 'Atur mode maintenance Seika One.');
+  usePageMeta('Maintenance', 'Atur mode maintenance Seika One');
   const { user } = useAuth();
   const toast = useToast();
   const { data, error, loading, retry } = useFetch((s) => api.site(s));
@@ -25,8 +25,8 @@ export default function Maintenance() {
   if (!user?.isOwner) {
     return (
       <section className="container section narrow">
-        <PageHead eyebrow="Owner" title="Maintenance" desc="Halaman ini khusus Owner." />
-        <div className="card block"><p className="muted">Akun kamu tidak punya akses ke halaman ini.</p></div>
+        <PageHead eyebrow="Owner" title="Maintenance" desc="Halaman ini khusus Owner" />
+        <div className="card block"><p className="muted">Akun kamu tidak punya akses ke halaman ini</p></div>
       </section>
     );
   }
@@ -47,7 +47,7 @@ export default function Maintenance() {
 
   return (
     <section className="container section narrow">
-      <PageHead eyebrow="Owner" title="Maintenance" desc="Tutup endpoint scraper untuk user biasa saat sedang perawatan. Owner tetap bisa menguji." />
+      <PageHead eyebrow="Owner" title="Maintenance" desc="Tutup endpoint scraper untuk user biasa saat sedang perawatan, Owner tetap bisa menguji" />
       {loading && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
       {data && (
@@ -69,11 +69,11 @@ export default function Maintenance() {
               <span><Wrench size={14} /> Aktifkan mode maintenance</span>
             </label>
             <label>Pesan untuk pengguna
-              <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={1000} placeholder="Contoh: Sedang pemeliharaan, coba lagi 10 menit lagi." />
+              <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={1000} placeholder="Contoh: Sedang pemeliharaan, coba lagi 10 menit lagi" />
             </label>
             <div className="form-actions">
               <button className="btn btn-dark" disabled={busy}><ShieldCheck size={14} /> {busy ? 'Menyimpan…' : 'Simpan'}</button>
-              <span className="muted small">Perubahan langsung berlaku tanpa deploy ulang.</span>
+              <span className="muted small">Perubahan langsung berlaku tanpa deploy ulang</span>
             </div>
           </form>
         </>

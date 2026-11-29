@@ -21,7 +21,7 @@ export const scrapeEndpoints: ScrapeEndpoint[] = [
   {
     category: 'downloader', categoryName: 'Downloader', module: 'tiktok', handler: 'tiktok',
     method: 'GET', path: '/v1/tiktok/downloader',
-    description: 'TikTok downloader. Query: url (wajib).',
+    description: 'url (wajib): URL video TikTok yang akan diunduh',
     params: [
       { name: 'url', in: 'query', required: true, type: 'string', placeholder: URL_EX },
     ],

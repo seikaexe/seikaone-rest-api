@@ -16,23 +16,23 @@ const AVATAR_MAX_CHARS = 200_000; // batas server: ~150 KB setelah decode
 
 // Foto dari kamera/album bisa berukuran besar: di-crop persegi dan dikecilkan di browser sebelum diunggah.
 async function toAvatarDataUrl(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('File yang dipilih bukan gambar.');
-  if (file.size > 20 * 1024 * 1024) throw new Error('Foto terlalu besar (maks 20 MB).');
+  if (!file.type.startsWith('image/')) throw new Error('File yang dipilih bukan gambar');
+  if (file.size > 20 * 1024 * 1024) throw new Error('Foto terlalu besar (maks 20 MB)');
   const src = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Foto tidak bisa dibaca. Coba format JPG, PNG, atau WebP.'));
+      el.onerror = () => reject(new Error('Foto tidak bisa dibaca, coba format JPG, PNG, atau WebP'));
       el.src = src;
     });
     const side = Math.min(img.naturalWidth, img.naturalHeight);
-    if (!side) throw new Error('Foto tidak valid.');
+    if (!side) throw new Error('Foto tidak valid');
     const canvas = document.createElement('canvas');
     canvas.width = AVATAR_SIZE;
     canvas.height = AVATAR_SIZE;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Browser tidak mendukung pemrosesan foto.');
+    if (!ctx) throw new Error('Browser tidak mendukung pemrosesan foto');
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
     ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
@@ -40,7 +40,7 @@ async function toAvatarDataUrl(file: File): Promise<string> {
       const url = canvas.toDataURL('image/jpeg', q);
       if (url.length <= AVATAR_MAX_CHARS) return url;
     }
-    throw new Error('Foto terlalu besar setelah dikompres.');
+    throw new Error('Foto terlalu besar setelah dikompres');
   } finally {
     URL.revokeObjectURL(src);
   }
@@ -87,19 +87,19 @@ export default function Profile() {
     apiKeyStore.set(key);
   };
   const rotate = () => {
-    if (data?.active && !window.confirm('Key lama akan dihapus permanen. Lanjut?')) return;
-    void run(async () => { const r = await api.rotateKey(); remember(r.key); toast('API key baru dibuat. Salin sekarang.', 'success'); retry(); });
+    if (data?.active && !window.confirm('Key lama akan dihapus permanen, lanjut?')) return;
+    void run(async () => { const r = await api.rotateKey(); remember(r.key); toast('API key baru dibuat, salin sekarang', 'success'); retry(); });
   };
   const saveCustom = (e: FormEvent) => {
     e.preventDefault();
     const key = custom.trim();
-    if (!CUSTOM_KEY_RE.test(key)) { toast('API key custom 16-100 karakter: huruf, angka, titik, strip, underscore.', 'error'); return; }
-    if (data?.active && !window.confirm('Key aktif sebelumnya akan dihapus permanen. Lanjut?')) return;
-    void run(async () => { const r = await api.setCustomKey(key); remember(r.key); setCustom(''); toast('API key custom dipakai.', 'success'); retry(); });
+    if (!CUSTOM_KEY_RE.test(key)) { toast('API key custom 16-100 karakter: huruf, angka, titik, strip, underscore', 'error'); return; }
+    if (data?.active && !window.confirm('Key aktif sebelumnya akan dihapus permanen, lanjut?')) return;
+    void run(async () => { const r = await api.setCustomKey(key); remember(r.key); setCustom(''); toast('API key custom dipakai', 'success'); retry(); });
   };
   const copy = async () => {
-    if (!fullKey) { toast('Key lengkap hanya tersedia di perangkat ini setelah dibuat. Generate ulang untuk membuat key baru.', 'error'); return; }
-    try { await navigator.clipboard.writeText(fullKey); toast('Disalin ke clipboard', 'success'); } catch { toast('Gagal menyalin. Salin manual.', 'error'); }
+    if (!fullKey) { toast('Key lengkap hanya tersedia di perangkat ini setelah dibuat, generate ulang untuk membuat key baru', 'error'); return; }
+    try { await navigator.clipboard.writeText(fullKey); toast('Disalin ke clipboard', 'success'); } catch { toast('Gagal menyalin, salin manual', 'error'); }
   };
 
   const pickPhoto = (e: ChangeEvent<HTMLInputElement>) => {
@@ -122,7 +122,7 @@ export default function Profile() {
 
   return (
     <section className="container section narrow pf-page">
-      <PageHead eyebrow="Account" title="Profile" desc="Kelola identitas, keamanan, dan penggunaan API." />
+      <PageHead eyebrow="Account" title="Profile" desc="Kelola identitas, keamanan, dan penggunaan API" />
       <div className="card pf-card">
         <div className="pf-avatar-wrap">
           <div className="pf-avatar">{user.avatar ? <img src={user.avatar} alt={`Foto profil ${user.name}`} referrerPolicy="no-referrer" /> : user.name.slice(0, 1).toUpperCase()}</div>
@@ -145,7 +145,7 @@ export default function Profile() {
           <button type="button" className="btn btn-line" onClick={() => albumRef.current?.click()}><ImagePlus size={16} /> Pilih dari foto / album</button>
           {user.avatar && <button type="button" className="btn btn-danger" onClick={removePhoto}><Trash2 size={16} /> Hapus foto</button>}
         </div>
-        <p className="muted small">Foto dipotong persegi dan dikecilkan otomatis. Format JPG, PNG, atau WebP.</p>
+        <p className="muted small">Foto dipotong persegi dan dikecilkan otomatis, format JPG, PNG, atau WebP</p>
         <div className="modal-actions"><button type="button" className="btn btn-dark btn-sm" onClick={() => setSheet(false)}>Batal</button></div>
       </Modal>
 
@@ -164,7 +164,7 @@ export default function Profile() {
           {fullKey && <button onClick={() => setShow(!show)} aria-label="Tampilkan atau sembunyikan key">{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
           <button onClick={copy} aria-label="Copy API key"><Copy size={15} /></button>
         </div>
-        <p className="muted small pf-note">{a ? '' : <>Belum ada API key. Buat di <Link to="/dashboard">Dashboard</Link>. </>}Status: {a ? 'Aktif' : 'Belum dibuat'} · Total digunakan: {fmt(a?.total)}. Pakai lewat header <code>X-API-Key</code>.</p>
+        <p className="muted small pf-note">{a ? '' : <>Belum ada API key, buat di <Link to="/dashboard">Dashboard</Link> · </>}Status: {a ? 'Aktif' : 'Belum dibuat'} · Total digunakan: {fmt(a?.total)} · Pakai lewat header <code>X-API-Key</code></p>
 
         {user.isOwner && a && (
           <form className="form pf-custom" onSubmit={saveCustom}>
@@ -175,7 +175,7 @@ export default function Profile() {
                 <button type="button" className="btn btn-line btn-sm" onClick={() => setCustom(randomKey())} aria-label="Isi dengan key acak"><Shuffle size={14} /> Acak</button>
               </div>
             </label>
-            <p className="muted small">Huruf, angka, titik (.), strip (-), dan underscore (_). Bisa diganti kapan saja; key aktif sebelumnya langsung dihapus. Key Owner tanpa batas request, jadi pakai isi yang panjang dan sulit ditebak.</p>
+            <p className="muted small">Huruf, angka, titik (.), strip (-), dan underscore (_), bisa diganti kapan saja; key aktif sebelumnya langsung dihapus, key Owner tanpa batas request, jadi pakai isi yang panjang dan sulit ditebak</p>
             <button className="btn btn-dark" disabled={busy || !CUSTOM_KEY_RE.test(custom.trim())}>Pakai API key ini</button>
           </form>
         )}

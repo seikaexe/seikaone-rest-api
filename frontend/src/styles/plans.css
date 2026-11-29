@@ -58,3 +58,7 @@
 .pl-editor-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .pl-editor-grid label { display: grid; gap: 5px; font-size: 12px; font-weight: 600; }
 .pl-editor .btn { justify-self: start; }
+
+.pl-soon { margin-bottom: 14px; text-align: center; }
+.pl-cta-soon { background: var(--soft); color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.pl-cta-soon:hover { background: var(--soft); }

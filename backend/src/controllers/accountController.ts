@@ -13,7 +13,7 @@ import { dayKey, ensureUsage, last30DaysCount, nextResetAt, todayCount, trafficL
 
 const parse = <S extends z.ZodTypeAny>(schema: S, body: unknown): z.infer<S> => {
   const r = schema.safeParse(body ?? {});
-  if (!r.success) throw new AppError(400, 'VALIDATION_ERROR', r.error.issues[0]?.message || 'Input tidak valid.', r.error.flatten().fieldErrors);
+  if (!r.success) throw new AppError(400, 'VALIDATION_ERROR', r.error.issues[0]?.message || 'Input tidak valid', r.error.flatten().fieldErrors);
   return r.data;
 };
 
@@ -124,7 +124,7 @@ export const feedbackCreate = (req: Request, res: Response) => {
   const body = parse(feedbackSchema, req.body);
   const db = getDb();
   const mine = db.feedback.filter((f) => f.userId === currentUser(req).id && Date.now() - Date.parse(f.at) < 60_000);
-  if (mine.length >= 3) throw new AppError(429, 'RATE_LIMITED', 'Terlalu sering mengirim feedback. Coba lagi sebentar.');
+  if (mine.length >= 3) throw new AppError(429, 'RATE_LIMITED', 'Terlalu sering mengirim feedback, coba lagi sebentar');
   const item: FeedbackItem = { id: db.feedback.length + 1, userId: currentUser(req).id, name: displayName(currentUser(req)), message: body.message, rating: body.rating ?? null, at: new Date().toISOString() };
   db.feedback.push(item);
   save();
@@ -137,7 +137,7 @@ export const feedbackMine = (req: Request, res: Response) => res.json({ feedback
 const planSchema = z.object({ email: z.string().trim().email(), plan: z.string().trim().min(1).max(30) }).strict();
 export const adminSetPlan = (req: Request, res: Response) => {
   const { email, plan } = parse(planSchema, req.body);
-  if (!allPlans().some((p) => p.id === plan)) throw new AppError(400, 'VALIDATION_ERROR', `Paket tidak dikenal: ${plan}.`);
+  if (!allPlans().some((p) => p.id === plan)) throw new AppError(400, 'VALIDATION_ERROR', `Paket tidak dikenal: ${plan}`);
   res.json({ user: users.publicUser(users.setPlan(email, plan)) });
 };
 export const adminFeedback = (_req: Request, res: Response) => res.json({ feedback: [...getDb().feedback].reverse() });
@@ -149,10 +149,10 @@ export const keyInfo = (req: Request, res: Response) => {
 };
 
 // Owner mengatur harga paket. Hanya periode yang dikirim yang berubah; null = tidak dijual. Langsung terlihat semua orang.
-const priceField = z.union([z.number().int().min(MIN_PRICE, `Harga minimal Rp${MIN_PRICE}.`).max(MAX_PRICE, 'Harga terlalu besar.'), z.null()]);
+const priceField = z.union([z.number().int().min(MIN_PRICE, `Harga minimal Rp${MIN_PRICE}`).max(MAX_PRICE, 'Harga terlalu besar'), z.null()]);
 const pricesSchema = z.object({
   prices: z.object(Object.fromEntries(EDITABLE_PERIODS.map((p) => [p, priceField.optional()]))).strict()
-    .refine((o) => Object.keys(o).length > 0, 'Isi minimal satu harga.'),
+    .refine((o) => Object.keys(o).length > 0, 'Isi minimal satu harga'),
 }).strict();
 export const adminSetPlanPrices = (req: Request, res: Response) => {
   const { prices } = parse(pricesSchema, req.body);

@@ -23,10 +23,10 @@ const NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 // Endpoint kustom dipanggil di /api/<path>. Path disimpan tanpa prefiks /api.
 export function normalizeEndpointPath(value: unknown): string {
   const clean = String(value ?? '').trim().toLowerCase().replace(/^\/+/, '').replace(/\/+$/, '').replace(/\/{2,}/g, '/');
-  if (!clean) throw new AppError(400, 'VALIDATION_ERROR', 'Path wajib diisi.');
+  if (!clean) throw new AppError(400, 'VALIDATION_ERROR', 'Path wajib diisi');
   const parts = clean.split('/');
-  if (parts.some((p) => !SEGMENT_RE.test(p))) throw new AppError(400, 'VALIDATION_ERROR', 'Path hanya boleh huruf kecil, angka, - , _ dan /.');
-  if (RESERVED_FIRST.has(parts[0] as string)) throw new AppError(400, 'VALIDATION_ERROR', `Path /${parts[0]} adalah path cadangan aplikasi.`);
+  if (parts.some((p) => !SEGMENT_RE.test(p))) throw new AppError(400, 'VALIDATION_ERROR', 'Path hanya boleh huruf kecil, angka, - , _ dan /');
+  if (RESERVED_FIRST.has(parts[0] as string)) throw new AppError(400, 'VALIDATION_ERROR', `Path /${parts[0]} adalah path cadangan aplikasi`);
   return `/${clean}`;
 }
 
@@ -59,7 +59,7 @@ function parseJsonField(value: unknown, label: string): Record<string, unknown> 
     if (!parsed || typeof parsed !== 'object') throw new Error('bukan objek');
     return parsed;
   } catch {
-    throw new AppError(400, 'VALIDATION_ERROR', `${label} harus berupa JSON object yang valid, mis. {"hasil":"{{teks}}"}.`);
+    throw new AppError(400, 'VALIDATION_ERROR', `${label} harus berupa JSON object yang valid, misalnya {"hasil":"{{teks}}"}`);
   }
 }
 
@@ -74,12 +74,12 @@ function validate(body: Body, { partial = false }: { partial?: boolean } = {}): 
 
   if (!partial || has('categoryName')) {
     const categoryName = String(body.categoryName || '').trim();
-    if (!categoryName) throw new AppError(400, 'VALIDATION_ERROR', 'Nama kategori wajib diisi.');
+    if (!categoryName) throw new AppError(400, 'VALIDATION_ERROR', 'Nama kategori wajib diisi');
     out.categoryName = categoryName.replace(/\s+/g, ' ').slice(0, 60);
   }
   if (!partial || has('method')) {
     const method = String(body.method || '').trim().toUpperCase();
-    if (!METHODS.has(method)) throw new AppError(400, 'VALIDATION_ERROR', 'Method harus GET atau POST.');
+    if (!METHODS.has(method)) throw new AppError(400, 'VALIDATION_ERROR', 'Method harus GET atau POST');
     out.method = method as HttpMethod;
   }
   if (!partial || has('path')) out.path = normalizeEndpointPath(body.path);
@@ -91,7 +91,7 @@ function validate(body: Body, { partial = false }: { partial?: boolean } = {}): 
   }
   if (!partial || has('mode')) {
     const mode = String(body.mode || 'static').trim();
-    if (!MODES.has(mode)) throw new AppError(400, 'VALIDATION_ERROR', 'Mode harus code (kode JavaScript), static (respons otomatis), atau fetch (scrape URL).');
+    if (!MODES.has(mode)) throw new AppError(400, 'VALIDATION_ERROR', 'Mode harus code (kode JavaScript), static (respons otomatis), atau fetch (scrape URL)');
     out.mode = mode as EndpointMode;
   }
   if (out.mode === 'static' || (partial && has('response') && out.mode === undefined)) {
@@ -132,7 +132,7 @@ export function createCustomEndpoint(body: Body) {
   const { code, ...data } = validate(body) as Validated & Required<Pick<Validated, 'method' | 'path' | 'params' | 'mode' | 'categoryName' | 'description' | 'enabled'>>;
   if (!data.response && data.mode === 'static') data.response = {};
   if (list().some((e) => e.method === data.method && e.path === data.path)) {
-    throw new AppError(409, 'DUPLICATE', 'Sudah ada endpoint dengan method dan path yang sama.');
+    throw new AppError(409, 'DUPLICATE', 'Sudah ada endpoint dengan method dan path yang sama');
   }
   if (data.mode === 'code' && !data.params.length) data.params = detectParams(code, data.method); // param otomatis dari kode
   const now = new Date().toISOString();
@@ -146,17 +146,17 @@ export function createCustomEndpoint(body: Body) {
 export function updateCustomEndpoint(id: string, body: Body) {
   const items = list();
   const idx = items.findIndex((e) => e.id === id);
-  if (idx === -1) throw new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan.');
+  if (idx === -1) throw new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan');
   const current = items[idx] as CustomEndpoint;
   const { code, ...data } = validate(body, { partial: true });
   const method = data.method || current.method;
   const path = data.path || current.path;
   const mode = data.mode || current.mode;
   if (items.some((e, i) => i !== idx && e.method === method && e.path === path)) {
-    throw new AppError(409, 'DUPLICATE', 'Sudah ada endpoint dengan method dan path yang sama.');
+    throw new AppError(409, 'DUPLICATE', 'Sudah ada endpoint dengan method dan path yang sama');
   }
-  if (code !== undefined && mode !== 'code') throw new AppError(400, 'VALIDATION_ERROR', 'Kode hanya untuk endpoint bermode code.');
-  if (mode === 'code' && !current.file && code === undefined) throw new AppError(400, 'VALIDATION_ERROR', 'Kode wajib diisi.');
+  if (code !== undefined && mode !== 'code') throw new AppError(400, 'VALIDATION_ERROR', 'Kode hanya untuk endpoint bermode code');
+  if (mode === 'code' && !current.file && code === undefined) throw new AppError(400, 'VALIDATION_ERROR', 'Kode wajib diisi');
 
   const next = { ...current, ...data, updatedAt: new Date().toISOString() };
   let staleFile: string | null = null;
@@ -181,7 +181,7 @@ export function updateCustomEndpoint(id: string, body: Body) {
 export function deleteCustomEndpoint(id: string) {
   const items = list();
   const idx = items.findIndex((e) => e.id === id);
-  if (idx === -1) throw new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan.');
+  if (idx === -1) throw new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan');
   const [removed] = items.splice(idx, 1) as [CustomEndpoint];
   if (removed.file) removeCodeFile(removed.file);
   save();
@@ -216,10 +216,10 @@ export function buildFetchUrl(def: Pick<CustomEndpoint, 'fetch'>, vars: Vars): s
   try {
     parsed = new URL(url);
   } catch {
-    throw new AppError(502, 'UPSTREAM_ERROR', 'URL upstream (setelah parameter diisi) tidak valid.');
+    throw new AppError(502, 'UPSTREAM_ERROR', 'URL upstream (setelah parameter diisi) tidak valid');
   }
   if (!['http:', 'https:'].includes(parsed.protocol)) {
-    throw new AppError(502, 'UPSTREAM_ERROR', 'Protokol URL upstream tidak valid.');
+    throw new AppError(502, 'UPSTREAM_ERROR', 'Protokol URL upstream tidak valid');
   }
   return parsed.toString();
 }
@@ -232,7 +232,7 @@ export function collectParams(def: Pick<CustomEndpoint, 'params'>, req: Pick<Req
     let v = src[p.name];
     if (Array.isArray(v)) v = v[0];
     if (p.required && (v === undefined || v === null || v === '')) {
-      throw new AppError(400, 'VALIDATION_ERROR', `Parameter "${p.name}" wajib diisi.`);
+      throw new AppError(400, 'VALIDATION_ERROR', `Parameter "${p.name}" wajib diisi`);
     }
     if (v !== undefined && v !== null) vars[p.name] = v;
   }

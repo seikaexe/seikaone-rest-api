@@ -9,7 +9,7 @@ export function CodeBlock({ code, lang = 'text', label }: { code: string; lang?:
       await navigator.clipboard.writeText(code);
       toast('Disalin ke clipboard', 'success');
     } catch {
-      toast('Gagal menyalin. Salin manual.', 'error');
+      toast('Gagal menyalin, salin manual', 'error');
     }
   };
   return (

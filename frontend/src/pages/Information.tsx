@@ -8,7 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { ErrorState, Loading, PageHead, fmtDate } from '../components/ui';
 
 export default function Information() {
-  usePageMeta('Information', 'Informasi layanan Seika One.');
+  usePageMeta('Information', 'Informasi layanan Seika One');
   const { user } = useAuth();
   const toast = useToast();
   const { data, error, loading, retry } = useFetch((s) => api.site(s));
@@ -38,7 +38,7 @@ export default function Information() {
 
   return (
     <section className="container section narrow">
-      <PageHead eyebrow={user?.isOwner ? 'Owner' : 'Pages'} title="Information" desc="Pengumuman dan informasi layanan." />
+      <PageHead eyebrow={user?.isOwner ? 'Owner' : 'Pages'} title="Information" desc="Pengumuman dan informasi layanan" />
       {loading && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
       {data && (
@@ -48,7 +48,7 @@ export default function Information() {
               <h3><Info size={14} /> {data.information.title || 'Belum ada informasi'}</h3>
               <span className="muted small">{fmtDate(data.information.updatedAt)}</span>
             </div>
-            <p className="info-body small">{data.information.body || 'Owner belum mengisi informasi.'}</p>
+            <p className="info-body small">{data.information.body || 'Owner belum mengisi informasi'}</p>
           </div>
 
           {user?.isOwner && (

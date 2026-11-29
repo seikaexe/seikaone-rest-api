@@ -25,7 +25,7 @@ const UPSTREAM_TIMEOUT_MS = 10_000;
 export async function run(req: Request, res: Response) {
   const path = `/${req.params[0] || ''}`.replace(/\/+$/, '') || '/';
   const def = ce.findCustomEndpoint(req.method, path);
-  if (!def) throw new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan atau sedang nonaktif.');
+  if (!def) throw new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan atau sedang nonaktif');
 
   const vars = ce.collectParams(def, req);
 
@@ -42,12 +42,12 @@ export async function run(req: Request, res: Response) {
       r = await fetch(url, { method: def.fetch?.method, signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) });
     } catch (e: any) {
       const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-      throw new AppError(timeout ? 504 : 502, timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR', timeout ? 'Upstream tidak merespons tepat waktu.' : 'Tidak dapat terhubung ke upstream.');
+      throw new AppError(timeout ? 504 : 502, timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR', timeout ? 'Upstream tidak merespons tepat waktu' : 'Tidak dapat terhubung ke upstream');
     }
     const text = await r.text();
     let data: unknown;
     try { data = text ? JSON.parse(text) : null; } catch { data = text; }
-    if (!r.ok) throw new AppError(502, 'UPSTREAM_ERROR', `Upstream membalas status ${r.status}.`, data);
+    if (!r.ok) throw new AppError(502, 'UPSTREAM_ERROR', `Upstream membalas status ${r.status}`, data);
     return res.json({ success: true, status: r.status, data });
   }
 

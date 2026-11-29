@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <section className="container section narrow center">
       <h1 className="h1">404</h1>
-      <p className="muted">Halaman tidak ditemukan.</p>
+      <p className="muted">Halaman tidak ditemukan</p>
       <Link className="btn btn-dark" to="/">Kembali ke beranda</Link>
     </section>
   );

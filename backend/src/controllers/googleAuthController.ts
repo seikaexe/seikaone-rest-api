@@ -24,7 +24,7 @@ export async function callback(req: Request, res: Response) {
   res.setHeader('Set-Cookie', clearCookieHeader());
   res.setHeader('Cache-Control', 'no-store');
   try {
-    if (req.query.error) throw new AppError(400, 'GOOGLE_DENIED', 'Login Google dibatalkan.');
+    if (req.query.error) throw new AppError(400, 'GOOGLE_DENIED', 'Login Google dibatalkan');
     const { profile, returnTo } = await completeAuth({ code: req.query.code, state: req.query.state, cookie: req.headers.cookie });
     const user = users.loginWithGoogle(profile);
     res.redirect(302, `${returnTo}/auth/callback#token=${encodeURIComponent(signToken(user.id))}`);

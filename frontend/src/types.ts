@@ -45,6 +45,7 @@ export interface StatsPayload {
   registeredUsers: number;
   activeKeys: number;
   keyedRequestsTotal: number;
+  errorsTotal: number;
   endpoints: number;
   categories: number;
 }

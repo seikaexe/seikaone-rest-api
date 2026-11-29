@@ -11,20 +11,20 @@ import { FaqList } from '../components/FaqList';
 import { StatCard, fmt } from '../components/ui';
 
 const features = [
-  { icon: KeyRound, title: 'API Key', text: 'Buat dan cabut key kapan saja. Server hanya menyimpan hash, key utuh tampil sekali.' },
-  { icon: FileJson, title: 'JSON Response', text: 'Semua endpoint membalas JSON dengan format error yang konsisten.' },
-  { icon: Gauge, title: 'Rate Limit', text: 'Limit request harian per akun sesuai paket, sisa limit ada di header respons.' },
-  { icon: Activity, title: 'Analytics', text: 'Grafik traffic 24 jam, request bulanan, dan success rate di dashboard.' },
-  { icon: ScrollText, title: 'Request Log', text: 'Riwayat request per akun: method, route, status, durasi. Tanpa isi body.' },
-  { icon: ShieldCheck, title: 'Validasi Input', text: 'Setiap input divalidasi di server, input salah ditolak dengan 400.' },
-  { icon: Braces, title: 'OpenAPI 3.1', text: 'Spesifikasi dibangkitkan otomatis di /api/openapi.json.' },
-  { icon: Trophy, title: 'Leaderboard', text: 'Peringkat pengguna berdasarkan jumlah request. Email tidak ditampilkan.' },
+  { icon: KeyRound, title: 'API Key', text: 'Buat dan cabut key kapan saja, server hanya menyimpan hash, key utuh tampil sekali' },
+  { icon: FileJson, title: 'JSON Response', text: 'Semua endpoint membalas JSON dengan format error yang konsisten' },
+  { icon: Gauge, title: 'Rate Limit', text: 'Limit request harian per akun sesuai paket, sisa limit ada di header respons' },
+  { icon: Activity, title: 'Analytics', text: 'Grafik traffic 24 jam, request bulanan, dan success rate di dashboard' },
+  { icon: ScrollText, title: 'Request Log', text: 'Riwayat request per akun: method, route, status, durasi, tanpa isi body' },
+  { icon: ShieldCheck, title: 'Validasi Input', text: 'Setiap input divalidasi di server, input salah ditolak dengan 400' },
+  { icon: Braces, title: 'OpenAPI 3.1', text: 'Spesifikasi dibangkitkan otomatis di /api/openapi.json' },
+  { icon: Trophy, title: 'Leaderboard', text: 'Peringkat pengguna berdasarkan jumlah request, email tidak ditampilkan' },
 ];
 
 export default function Home() {
-  usePageMeta('Beranda', 'Seika One: REST API dengan manajemen API key, dashboard, dan request log.');
+  usePageMeta('Beranda', 'Seika One: REST API dengan manajemen API key, dashboard, dan request log');
   const { user } = useAuth();
-  const stats = useFetch((s) => api.stats(s));
+  const stats = useFetch((s) => api.stats(s), [], { refreshMs: 5000 });
   const faq = useFetch((s) => api.docs(s));
   const plans = useFetch((s) => api.plans(s));
   const free = plans.data?.plans.find((p) => p.id === 'free');
@@ -35,7 +35,7 @@ export default function Home() {
       <section className="hero">
         <div className="container">
           <h1>Build powerful <span>Seika One</span> faster</h1>
-          <p className="lead">Platform REST API dengan manajemen API key, dashboard pemakaian, request log, dan dokumentasi yang jelas.</p>
+          <p className="lead">Platform REST API dengan manajemen API key, dashboard pemakaian, request log, dan dokumentasi yang jelas</p>
           <div className="hero-cta">
             <Link className="btn btn-dark" to={user ? '/dashboard' : '/login?mode=register'}>{user ? 'Go to Dashboard' : 'Get API Key'}</Link>
             <Link className="btn btn-line" to="/docs">View Documentation</Link>
@@ -54,15 +54,15 @@ export default function Home() {
           <StatCard icon={<Activity size={16} />} label="API Requests" value={stats.loading ? '…' : fmt(stats.data?.keyedRequestsTotal)} />
           <StatCard icon={<BarChart3 size={16} />} label="Success Rate" value={stats.loading ? '…' : stats.data?.successRate == null ? '—' : `${stats.data.successRate}%`} />
         </div>
-        {stats.error && <p className="muted small">Statistik tidak tersedia: backend tidak terjangkau.</p>}
-        <p className="muted small">Success rate dihitung sejak server terakhir menyala.</p>
+        {stats.error && <p className="muted small">Statistik tidak tersedia: backend tidak terjangkau</p>}
+        <p className="muted small">Data diperbarui otomatis, dihitung dari seluruh request ber-key</p>
       </section>
 
       <section className="container section">
         <div className="center">
           <span className="eyebrow">Features</span>
           <h2 className="h2">Everything you need to ship APIs</h2>
-          <p className="muted">Fitur di bawah ini sudah berjalan di server ini, bukan rencana.</p>
+          <p className="muted">Fitur di bawah ini sudah berjalan di server ini, bukan rencana</p>
         </div>
         <div className="grid-2 features-grid">
           {features.map((f) => (
@@ -78,8 +78,8 @@ export default function Home() {
       <section className="container section">
         <div className="center">
           <span className="eyebrow">API Example</span>
-          <h2 className="h2">One request. Clean response.</h2>
-          <p className="muted">Ganti YOUR_API_KEY dengan key dari dashboard. <Link to="/code-snippet" className="link">Lihat 12 bahasa</Link>.</p>
+          <h2 className="h2">One request, clean response</h2>
+          <p className="muted">Ganti YOUR_API_KEY dengan key dari dashboard <Link to="/code-snippet" className="link">Lihat 12 bahasa</Link></p>
         </div>
         <CodeBlock code={snippet.code} lang="bash" label="cURL" />
         <CodeBlock code={JSON.stringify({ success: true, type: 'video', title: '...', media: { video: 'https://...', audio: 'https://...' } }, null, 2)} lang="json" label="response" />
@@ -94,8 +94,8 @@ export default function Home() {
 
       <section className="container section">
         <div className="card cta">
-          <h2 className="h2">{user ? 'Welcome back! Your APIs are ready.' : 'Siap membuat API key pertama?'}</h2>
-          <p className="muted">{user ? 'Buka dashboard untuk mengelola key dan memantau pemakaian.' : 'Daftar gratis lalu buat key dalam hitungan detik.'}</p>
+          <h2 className="h2">{user ? 'Welcome back! Your APIs are ready' : 'Siap membuat API key pertama?'}</h2>
+          <p className="muted">{user ? 'Buka dashboard untuk mengelola key dan memantau pemakaian' : 'Daftar gratis lalu buat key dalam hitungan detik'}</p>
           <div className="hero-cta">
             <Link className="btn btn-dark" to={user ? '/dashboard' : '/login?mode=register'}>{user ? 'Open Dashboard' : 'Daftar sekarang'}</Link>
             <Link className="btn btn-line" to="/docs">Read the Docs</Link>

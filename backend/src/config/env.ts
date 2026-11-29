@@ -102,18 +102,18 @@ if (env.google.clientId && env.google.clientSecret) {
     const apiHost = new URL(publicApiUrl).host;
     const cbHost = new URL(env.google.redirectUri).host;
     if (apiHost !== cbHost) {
-      console.warn(`[google] PERINGATAN: redirect URI (${cbHost}) beda host dengan PUBLIC_API_URL (${apiHost}); cookie state tidak akan terkirim ke callback. Samakan keduanya.`);
+      console.warn(`[google] PERINGATAN: redirect URI (${cbHost}) beda host dengan PUBLIC_API_URL (${apiHost}); cookie state tidak akan terkirim ke callback, samakan keduanya`);
     }
   } catch {
-    console.warn('[google] PERINGATAN: GOOGLE_REDIRECT_URI / PUBLIC_API_URL bukan URL yang valid.');
+    console.warn('[google] PERINGATAN: GOOGLE_REDIRECT_URI / PUBLIC_API_URL bukan URL yang valid');
   }
   if (!env.google.clientId.endsWith('.apps.googleusercontent.com')) {
-    console.warn('[google] PERINGATAN: GOOGLE_CLIENT_ID tidak berakhiran .apps.googleusercontent.com; salin ulang dari Google Cloud Console.');
+    console.warn('[google] PERINGATAN: GOOGLE_CLIENT_ID tidak berakhiran .apps.googleusercontent.com; salin ulang dari Google Cloud Console');
   }
   // Cookie state OAuth ditandatangani dengan secret sesi; tanpa SESSION_SECRET stabil, tiap instance serverless punya secret berbeda.
   if (production && !env.sessionSecret && !env.githubDb.token) {
-    console.warn('[google] PERINGATAN: SESSION_SECRET kosong. Di Vercel/serverless login Google bisa gagal acak (GOOGLE_STATE_INVALID). Isi SESSION_SECRET.');
+    console.warn('[google] PERINGATAN: SESSION_SECRET kosong, di Vercel/serverless login Google bisa gagal acak (GOOGLE_STATE_INVALID), isi SESSION_SECRET');
   }
 } else if (env.google.clientId || env.google.clientSecret) {
-  console.warn(`[google] PERINGATAN: ${env.google.clientId ? 'GOOGLE_CLIENT_SECRET' : 'GOOGLE_CLIENT_ID'} kosong/masih nilai contoh; login Google nonaktif.`);
+  console.warn(`[google] PERINGATAN: ${env.google.clientId ? 'GOOGLE_CLIENT_SECRET' : 'GOOGLE_CLIENT_ID'} kosong/masih nilai contoh; login Google nonaktif`);
 }

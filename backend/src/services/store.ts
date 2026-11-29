@@ -240,7 +240,7 @@ export function createStore(cfg: StoreConfig) {
               res.removeHeader('Content-Length');
               res.removeHeader('ETag');
               res.setHeader('Content-Type', 'application/json; charset=utf-8');
-              return end.apply(res, [JSON.stringify({ error: { code: 'STORAGE_UNAVAILABLE', message: 'Penyimpanan data (GitHub) bermasalah, perubahan belum tersimpan. Coba lagi sebentar.' } })] as any);
+              return end.apply(res, [JSON.stringify({ error: { code: 'STORAGE_UNAVAILABLE', message: 'Penyimpanan data (GitHub) bermasalah, perubahan belum tersimpan, coba lagi sebentar' } })] as any);
             }
             end.apply(res, args as any);
           },
@@ -253,7 +253,7 @@ export function createStore(cfg: StoreConfig) {
       next();
     }, (e) => {
       stderr('tidak bisa memuat data dari GitHub:', e.message);
-      next(new AppError(503, 'STORAGE_UNAVAILABLE', 'Penyimpanan data (GitHub) tidak bisa dihubungi. Periksa GITHUB_DB_TOKEN dan GITHUB_DB_REPO, lalu coba lagi.'));
+      next(new AppError(503, 'STORAGE_UNAVAILABLE', 'Penyimpanan data (GitHub) tidak bisa dihubungi, periksa GITHUB_DB_TOKEN dan GITHUB_DB_REPO, lalu coba lagi'));
     });
   }
 
@@ -275,7 +275,7 @@ export function createStore(cfg: StoreConfig) {
 
 const mode = env.dataDir === 'memory' ? 'memory' : env.githubDb.token ? 'github' : 'file';
 if (mode === 'file' && process.env.VERCEL) {
-  console.warn('[store] PERINGATAN: GITHUB_DB_TOKEN belum diisi. Di Vercel data hanya di /tmp dan HILANG saat instance berganti (akun, API key, sesi login). Isi GITHUB_DB_TOKEN.');
+  console.warn('[store] PERINGATAN: GITHUB_DB_TOKEN belum diisi, di Vercel data hanya di /tmp dan HILANG saat instance berganti (akun, API key, sesi login), isi GITHUB_DB_TOKEN');
 }
 
 const store = createStore({ mode, dir: env.dataDir, github: env.githubDb });

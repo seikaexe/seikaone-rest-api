@@ -12,6 +12,9 @@ import { VerifiedBadge } from '../components/icons';
 import type { Order, Plan, PlanCompareRow, PlanPeriod } from '../types';
 import '../styles/plans.css';
 
+// Pembelian sementara belum dibuka: UI tetap tampil, tombol beli diganti Coming Soon. Ubah ke false untuk membuka lagi.
+const COMING_SOON = true;
+
 type Tab = 'free' | 'premium' | 'enterprise' | 'addons';
 
 const TABS: { id: Tab; label: string }[] = [
@@ -47,16 +50,16 @@ function PriceEditor({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
     for (const p of PRICE_PERIODS) {
       const raw = vals[p.id].replace(/[.\s]/g, '');
       if (raw === '') { prices[p.id] = null; continue; }
-      if (!/^\d+$/.test(raw)) { toast(`Harga ${p.label.toLowerCase()} harus berupa angka.`, 'error'); return; }
+      if (!/^\d+$/.test(raw)) { toast(`Harga ${p.label.toLowerCase()} harus berupa angka`, 'error'); return; }
       prices[p.id] = Number(raw);
     }
     setSaving(true);
     try {
       await api.setPlanPrices(plan.id, prices);
-      toast(`Harga paket ${plan.name} diperbarui untuk semua pengguna.`, 'success');
+      toast(`Harga paket ${plan.name} diperbarui untuk semua pengguna`, 'success');
       onSaved();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Gagal menyimpan harga.', 'error');
+      toast(e instanceof Error ? e.message : 'Gagal menyimpan harga', 'error');
     } finally {
       setSaving(false);
     }
@@ -65,11 +68,11 @@ function PriceEditor({ plan, onSaved }: { plan: Plan; onSaved: () => void }) {
   return (
     <div className="pl-editor">
       <h3>Atur harga (khusus Owner)</h3>
-      <p className="muted small">Dalam rupiah, minimal 1.000. Kosongkan untuk tidak menjual periode itu. Perubahan langsung terlihat semua orang; tagihan yang sudah dibuat tetap memakai harga lamanya.</p>
+      <p className="muted small">Dalam rupiah, minimal 1.000, kosongkan untuk tidak menjual periode itu, perubahan langsung terlihat semua orang; tagihan yang sudah dibuat tetap memakai harga lamanya</p>
       <div className="pl-editor-grid">
         {PRICE_PERIODS.map((p) => (
           <label key={p.id}>{p.label}
-            <input inputMode="numeric" placeholder="mis. 59900" value={vals[p.id]} onChange={(e) => setVals((v) => ({ ...v, [p.id]: e.target.value }))} />
+            <input inputMode="numeric" placeholder="misalnya 59900" value={vals[p.id]} onChange={(e) => setVals((v) => ({ ...v, [p.id]: e.target.value }))} />
           </label>
         ))}
       </div>
@@ -100,7 +103,7 @@ function OrderBanner({ id, onPaid }: { id: string; onPaid: () => void }) {
     return () => { stop = true; clearTimeout(timer); };
   }, [id]);
 
-  if (failed) return <div className="pl-order pl-order-bad">Pesanan tidak ditemukan atau gagal dimuat.</div>;
+  if (failed) return <div className="pl-order pl-order-bad">Pesanan tidak ditemukan atau gagal dimuat</div>;
   if (!order) return <div className="pl-order">Memeriksa pembayaran…</div>;
   if (order.status === 'paid') return <div className="pl-order pl-order-ok">Pembayaran berhasil. Paket {order.planName} aktif ({order.days} hari).</div>;
   if (order.status === 'pending') return (
@@ -138,7 +141,7 @@ function CompareTable({ rows }: { rows: PlanCompareRow[] }) {
 }
 
 export default function BuyPlan() {
-  usePageMeta('Buy Plan', 'Pilih paket API sesuai kebutuhan.');
+  usePageMeta('Buy Plan', 'Pilih paket API sesuai kebutuhan');
   const { user, setUser } = useAuth();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -155,14 +158,15 @@ export default function BuyPlan() {
   const onPaid = useCallback(() => { api.me().then((r) => setUser(r.user)).catch(() => {}); }, [setUser]);
 
   const buy = async (planId: string) => {
+    if (COMING_SOON) return;
     if (!user) { navigate('/login'); return; }
     setBuying(true);
     try {
       const { order } = await api.createOrder(planId, period);
-      if (!order.payUrl) throw new Error('Link pembayaran tidak tersedia.');
+      if (!order.payUrl) throw new Error('Link pembayaran tidak tersedia');
       window.location.href = order.payUrl;
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Gagal membuat pesanan.', 'error');
+      toast(e instanceof Error ? e.message : 'Gagal membuat pesanan', 'error');
       setBuying(false);
     }
   };
@@ -194,6 +198,8 @@ export default function BuyPlan() {
         </ul>
         {isFree ? (
           <Link className="pl-cta" to={user ? '/dashboard' : '/login?mode=register'}>{p.cta}</Link>
+        ) : COMING_SOON ? (
+          <button className="pl-cta pl-cta-soon" disabled aria-disabled="true">Coming Soon</button>
         ) : payable && !user?.isOwner ? (
           <>
             {current && user?.planExpiresAt && <p className="muted small center">Aktif sampai {fmtDate(user.planExpiresAt)}. Beli lagi untuk memperpanjang.</p>}
@@ -206,7 +212,7 @@ export default function BuyPlan() {
         ) : contact ? (
           <a className="pl-cta pl-cta-dark" href={contact} target="_blank" rel="noopener noreferrer">{p.cta} ({per.buy})</a>
         ) : (
-          <p className="muted small center">Kontak pembelian belum diatur oleh pemilik situs.</p>
+          <p className="muted small center">Kontak pembelian belum diatur oleh pemilik situs</p>
         )}
       </div>
     );
@@ -214,14 +220,17 @@ export default function BuyPlan() {
 
   return (
     <section className="container section narrow pl-page">
-      <PageHead eyebrow="Buy Plan" title="Pilih Paket API Kamu" desc="Semua plan termasuk dokumentasi, monitoring, dan OpenAPI export. Upgrade atau downgrade kapan saja." />
+      <PageHead eyebrow="Buy Plan" title="Pilih Paket API Kamu" desc="Semua plan termasuk dokumentasi, monitoring, dan OpenAPI export, upgrade atau downgrade kapan saja" />
+      {COMING_SOON && (
+        <div className="card maintenance-bar pl-soon" role="status"><strong>Coming Soon</strong> Pembelian paket segera dibuka</div>
+      )}
       {loading && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
       {data && (
         <>
           {orderId && user && <OrderBanner id={orderId} onPaid={() => { onPaid(); retry(); }} />}
           {user?.isOwner && (
-            <div className="pl-owner"><VerifiedBadge size={16} /> Kamu Owner, tidak perlu paket.</div>
+            <div className="pl-owner"><VerifiedBadge size={16} /> Kamu Owner, tidak perlu paket</div>
           )}
 
           <div className="pl-tabs" role="tablist" aria-label="Pilih plan">
@@ -243,12 +252,12 @@ export default function BuyPlan() {
                 {renderPlan(plan)}
                 {user?.isOwner && plan.id !== 'free' && <PriceEditor plan={plan} onSaved={retry} />}
               </>
-            ) : <p className="muted center">Paket tidak ditemukan.</p>;
+            ) : <p className="muted center">Paket tidak ditemukan</p>;
           })()}
 
           {tab === 'addons' && (
             data.addons.length === 0
-              ? <div className="pl-card"><h2 className="pl-name">Addons</h2><p className="pl-tagline">Belum ada addon yang tersedia. Hubungi admin untuk kebutuhan khusus.</p></div>
+              ? <div className="pl-card"><h2 className="pl-name">Addons</h2><p className="pl-tagline">Belum ada addon yang tersedia, hubungi admin untuk kebutuhan khusus</p></div>
               : data.addons.map((a) => (
                 <div className="pl-card" key={a.id}>
                   <h2 className="pl-name">{a.name}</h2>
@@ -258,25 +267,25 @@ export default function BuyPlan() {
               ))
           )}
 
-          <p className="muted small center pl-note">{data.note} {pay?.enabled ? 'Paket aktif otomatis setelah pembayaran berhasil.' : 'Setelah pembayaran, sebutkan email akunmu agar admin mengaktifkan paket.'}</p>
+          <p className="muted small center pl-note">{data.note} {pay?.enabled ? 'Paket aktif otomatis setelah pembayaran berhasil' : 'Setelah pembayaran, sebutkan email akunmu agar admin mengaktifkan paket'}</p>
 
           <div className="pl-section">
             <span className="eyebrow">Compare</span>
             <h2 className="pl-h2">Feature comparison</h2>
-            <p className="muted small">Detail lengkap dari tiap plan untuk membantumu memilih.</p>
+            <p className="muted small">Detail lengkap dari tiap plan untuk membantumu memilih</p>
             <CompareTable rows={data.compare} />
           </div>
 
           <div className="pl-section">
             <span className="eyebrow">FAQ</span>
             <h2 className="pl-h2">Frequently asked questions</h2>
-            <p className="muted small">Belum menemukan jawabannya? Kirim pertanyaan lewat halaman <Link className="link" to="/feedback">feedback</Link>.</p>
+            <p className="muted small">Belum menemukan jawabannya? Kirim pertanyaan lewat halaman <Link className="link" to="/feedback">feedback</Link></p>
             <FaqList items={data.faq} />
           </div>
 
           <div className="card pl-final">
             <h2 className="pl-h2">Ship your first API call in 30 seconds</h2>
-            <p className="muted small">Buat akun gratis, generate API key, lalu integrasikan endpoint pertamamu. Tanpa kartu kredit, tanpa konfigurasi rumit.</p>
+            <p className="muted small">Buat akun gratis, generate API key, lalu integrasikan endpoint pertamamu, tanpa kartu kredit, tanpa konfigurasi rumit</p>
             <div className="pl-final-cta">
               <Link className="btn btn-dark" to={user ? '/dashboard' : '/login?mode=register'}>Start Free</Link>
               <Link className="btn btn-line" to="/docs">Read the Docs</Link>

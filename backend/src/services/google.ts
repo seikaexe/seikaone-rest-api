@@ -55,7 +55,7 @@ function readCookie(header: unknown, name: string) {
 
 // Langkah 1: buat URL otorisasi Google + cookie bertanda tangan (state, verifier PKCE, nonce, returnTo).
 export function beginAuth({ returnTo }: { returnTo?: unknown } = {}) {
-  if (!googleEnabled()) throw new AppError(503, 'GOOGLE_NOT_CONFIGURED', 'Login Google belum dikonfigurasi di server ini.');
+  if (!googleEnabled()) throw new AppError(503, 'GOOGLE_NOT_CONFIGURED', 'Login Google belum dikonfigurasi di server ini');
   const state = b64u(randomBytes(16));
   const verifier = b64u(randomBytes(32));
   const nonce = b64u(randomBytes(16));
@@ -81,7 +81,7 @@ let jwksCache: { keys: Jwk[]; at: number } = { keys: [], at: 0 };
 async function fetchJwks(force = false, fetchImpl: typeof fetch = fetch): Promise<Jwk[]> {
   if (!force && jwksCache.keys.length && Date.now() - jwksCache.at < 3_600_000) return jwksCache.keys;
   const r = await fetchImpl(JWKS_URL, { signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw new AppError(502, 'GOOGLE_UNAVAILABLE', 'Tidak bisa mengambil kunci verifikasi Google.');
+  if (!r.ok) throw new AppError(502, 'GOOGLE_UNAVAILABLE', 'Tidak bisa mengambil kunci verifikasi Google');
   const { keys } = (await r.json()) as { keys?: Jwk[] };
   jwksCache = { keys: Array.isArray(keys) ? keys : [], at: Date.now() };
   return jwksCache.keys;
@@ -93,44 +93,44 @@ const bad = (msg: string) => new AppError(401, 'GOOGLE_TOKEN_INVALID', msg);
 export interface VerifyOptions { clientId?: string; nonce?: string; now?: number; getKeys?: GetKeys }
 export async function verifyIdToken(idToken: unknown, { clientId = env.google.clientId, nonce, now = Date.now(), getKeys = fetchJwks }: VerifyOptions = {}): Promise<Required<GoogleProfile>> {
   const parts = String(idToken || '').split('.');
-  if (parts.length !== 3) throw bad('ID token Google tidak valid.');
+  if (parts.length !== 3) throw bad('ID token Google tidak valid');
   let header: any; let claims: any;
   try {
     header = JSON.parse(Buffer.from(parts[0] as string, 'base64url').toString('utf8'));
     claims = JSON.parse(Buffer.from(parts[1] as string, 'base64url').toString('utf8'));
-  } catch { throw bad('ID token Google tidak valid.'); }
-  if (header.alg !== 'RS256' || !header.kid) throw bad('Algoritma ID token tidak didukung.');
+  } catch { throw bad('ID token Google tidak valid'); }
+  if (header.alg !== 'RS256' || !header.kid) throw bad('Algoritma ID token tidak didukung');
 
   let jwk = (await getKeys(false)).find((k) => k.kid === header.kid);
   if (!jwk) jwk = (await getKeys(true)).find((k) => k.kid === header.kid); // kunci Google bisa dirotasi
-  if (!jwk) throw bad('Kunci penanda tangan tidak dikenal.');
+  if (!jwk) throw bad('Kunci penanda tangan tidak dikenal');
   const ok = cryptoVerify('RSA-SHA256', Buffer.from(`${parts[0]}.${parts[1]}`), createPublicKey({ key: jwk as JsonWebKey, format: 'jwk' }), Buffer.from(parts[2] as string, 'base64url'));
-  if (!ok) throw bad('Tanda tangan ID token tidak cocok.');
+  if (!ok) throw bad('Tanda tangan ID token tidak cocok');
 
   const nowS = Math.floor(now / 1000);
   const aud = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-  if (!ISSUERS.has(claims.iss)) throw bad('Penerbit token tidak valid.');
-  if (!clientId || !aud.includes(clientId)) throw bad('Token bukan untuk aplikasi ini.');
-  if (!(Number(claims.exp) > nowS - SKEW_S)) throw bad('ID token sudah kedaluwarsa.');
-  if (Number(claims.iat) > nowS + SKEW_S) throw bad('Waktu token tidak valid.');
-  if (nonce !== undefined && !safeEqual(claims.nonce ?? '', nonce)) throw bad('Nonce tidak cocok.');
-  if (typeof claims.sub !== 'string' || !claims.sub) throw bad('Token tidak memuat sub.');
-  if (typeof claims.email !== 'string' || !claims.email) throw bad('Token tidak memuat email.');
-  if (!(claims.email_verified === true || claims.email_verified === 'true')) throw new AppError(403, 'GOOGLE_EMAIL_UNVERIFIED', 'Email Google belum terverifikasi.');
+  if (!ISSUERS.has(claims.iss)) throw bad('Penerbit token tidak valid');
+  if (!clientId || !aud.includes(clientId)) throw bad('Token bukan untuk aplikasi ini');
+  if (!(Number(claims.exp) > nowS - SKEW_S)) throw bad('ID token sudah kedaluwarsa');
+  if (Number(claims.iat) > nowS + SKEW_S) throw bad('Waktu token tidak valid');
+  if (nonce !== undefined && !safeEqual(claims.nonce ?? '', nonce)) throw bad('Nonce tidak cocok');
+  if (typeof claims.sub !== 'string' || !claims.sub) throw bad('Token tidak memuat sub');
+  if (typeof claims.email !== 'string' || !claims.email) throw bad('Token tidak memuat email');
+  if (!(claims.email_verified === true || claims.email_verified === 'true')) throw new AppError(403, 'GOOGLE_EMAIL_UNVERIFIED', 'Email Google belum terverifikasi');
   return { sub: claims.sub, email: claims.email.toLowerCase(), name: claims.name || '', picture: claims.picture || '' };
 }
 
 // Langkah 2 (callback): validasi state dari cookie, tukar code -> token, verifikasi ID token.
 export async function completeAuth({ code, state, cookie }: { code: unknown; state: unknown; cookie: unknown }, { fetchImpl = fetch, getKeys }: { fetchImpl?: typeof fetch; getKeys?: GetKeys } = {}) {
-  if (!googleEnabled()) throw new AppError(503, 'GOOGLE_NOT_CONFIGURED', 'Login Google belum dikonfigurasi di server ini.');
+  if (!googleEnabled()) throw new AppError(503, 'GOOGLE_NOT_CONFIGURED', 'Login Google belum dikonfigurasi di server ini');
   const raw = readCookie(cookie, COOKIE_NAME);
-  if (!raw) console.warn('[google] cookie state tidak terkirim ke callback: pastikan /start dan redirect URI memakai host yang sama (cek PUBLIC_API_URL & VITE_API_URL).');
+  if (!raw) console.warn('[google] cookie state tidak terkirim ke callback: pastikan /start dan redirect URI memakai host yang sama (cek PUBLIC_API_URL & VITE_API_URL)');
   const [payload, sig] = raw.split('.') as [string | undefined, string | undefined];
-  if (!payload || !sig || !safeEqual(sig, sign(payload))) throw new AppError(400, 'GOOGLE_STATE_INVALID', 'Sesi login Google tidak valid atau sudah habis. Coba lagi.');
+  if (!payload || !sig || !safeEqual(sig, sign(payload))) throw new AppError(400, 'GOOGLE_STATE_INVALID', 'Sesi login Google tidak valid atau sudah habis, coba lagi');
   let saved: any;
   try { saved = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); } catch { saved = null; }
-  if (!saved || typeof state !== 'string' || !safeEqual(saved.s, state)) throw new AppError(400, 'GOOGLE_STATE_INVALID', 'Sesi login Google tidak valid atau sudah habis. Coba lagi.');
-  if (typeof code !== 'string' || !code || code.length > 2048) throw new AppError(400, 'GOOGLE_CODE_MISSING', 'Kode otorisasi Google tidak ada.');
+  if (!saved || typeof state !== 'string' || !safeEqual(saved.s, state)) throw new AppError(400, 'GOOGLE_STATE_INVALID', 'Sesi login Google tidak valid atau sudah habis, coba lagi');
+  if (typeof code !== 'string' || !code || code.length > 2048) throw new AppError(400, 'GOOGLE_CODE_MISSING', 'Kode otorisasi Google tidak ada');
 
   let res: Response;
   try {
@@ -144,14 +144,14 @@ export async function completeAuth({ code, state, cookie }: { code: unknown; sta
       signal: AbortSignal.timeout(10_000),
     });
   } catch {
-    throw new AppError(504, 'GOOGLE_UNAVAILABLE', 'Google tidak merespons. Coba lagi sebentar.');
+    throw new AppError(504, 'GOOGLE_UNAVAILABLE', 'Google tidak merespons, coba lagi sebentar');
   }
   const data: any = await res.json().catch(() => null);
   if (!res.ok || !data?.id_token) {
     // Alasan dari Google (mis. redirect_uri_mismatch, invalid_client, invalid_grant); tidak memuat secret.
     console.error(`[google] tukar code gagal: HTTP ${res.status} ${data?.error ?? ''} ${data?.error_description ?? ''}`.trim());
   }
-  if (!res.ok || !data?.id_token) throw new AppError(401, 'GOOGLE_EXCHANGE_FAILED', 'Google menolak kode otorisasi. Coba login lagi.');
+  if (!res.ok || !data?.id_token) throw new AppError(401, 'GOOGLE_EXCHANGE_FAILED', 'Google menolak kode otorisasi, coba login lagi');
   const profile = await verifyIdToken(data.id_token, { nonce: saved.n, ...(getKeys ? { getKeys } : {}) });
   return { profile, returnTo: pickReturnTo(saved.r) };
 }

@@ -37,12 +37,12 @@ let active = 0;
 export function fileNameFor(method: string, endpointPath: string): string {
   const base = endpointPath.replace(/^\/custom\//, '').replace(/^\/+/, '');
   const name = `${String(method).toLowerCase()}_${base.replace(/\//g, '.')}.js`;
-  if (!FILE_RE.test(name)) throw new AppError(400, 'VALIDATION_ERROR', 'Path tidak bisa dijadikan nama file.');
+  if (!FILE_RE.test(name)) throw new AppError(400, 'VALIDATION_ERROR', 'Path tidak bisa dijadikan nama file');
   return name;
 }
 
 const filePath = (file: string) => {
-  if (!FILE_RE.test(file)) throw new AppError(500, 'CODE_MISSING', 'Nama file kode tidak valid.');
+  if (!FILE_RE.test(file)) throw new AppError(500, 'CODE_MISSING', 'Nama file kode tidak valid');
   return path.join(customDir(), file);
 };
 
@@ -129,8 +129,8 @@ export function removeCodeFile(file: string | undefined) {
 // Hanya mengompilasi (tidak menjalankan) agar salah ketik ketahuan saat disimpan, lengkap dengan nomor baris.
 export function validateCode(raw: unknown): string {
   const code = String(raw ?? '').replace(/\r\n/g, '\n');
-  if (!code.trim()) throw new AppError(400, 'VALIDATION_ERROR', 'Kode wajib diisi.');
-  if (code.length > MAX_CODE_CHARS) throw new AppError(400, 'VALIDATION_ERROR', `Kode terlalu panjang (maks. ${MAX_CODE_CHARS} karakter).`);
+  if (!code.trim()) throw new AppError(400, 'VALIDATION_ERROR', 'Kode wajib diisi');
+  if (code.length > MAX_CODE_CHARS) throw new AppError(400, 'VALIDATION_ERROR', `Kode terlalu panjang (maks ${MAX_CODE_CHARS} karakter)`);
   const { text, codeLine } = buildFileSource({ method: 'GET', path: '/x', code });
   try {
     new vm.Script(`${text}\n;handler;`, { filename: 'endpoint.js' });
@@ -188,7 +188,7 @@ export interface RunInput { params?: Record<string, unknown>; query?: Record<str
 export interface RunOutput { result: unknown; logs: string[] }
 export function runCode(source: string, { params = {}, query = {}, body = {} }: RunInput = {}): Promise<RunOutput> {
   if (active >= MAX_CONCURRENT) {
-    return Promise.reject(new AppError(503, 'BUSY', 'Server sedang menjalankan banyak endpoint kode. Coba lagi sebentar.'));
+    return Promise.reject(new AppError(503, 'BUSY', 'Server sedang menjalankan banyak endpoint kode, coba lagi sebentar'));
   }
   active += 1;
   const limit = timeoutMs();
@@ -211,7 +211,7 @@ export function runCode(source: string, { params = {}, query = {}, body = {} }: 
       worker.terminate();
       settle(value);
     };
-    const timeoutError = () => new AppError(504, 'CODE_TIMEOUT', `Kode berjalan lebih dari ${Math.round(limit / 1000)} detik dan dihentikan.`);
+    const timeoutError = () => new AppError(504, 'CODE_TIMEOUT', `Kode berjalan lebih dari ${Math.round(limit / 1000)} detik dan dihentikan`);
 
     timer = setTimeout(() => finish(reject, timeoutError()), limit + 500);
     worker.once('message', (m: any) => {
@@ -220,6 +220,6 @@ export function runCode(source: string, { params = {}, query = {}, body = {} }: 
       finish(reject, new AppError(500, 'CODE_ERROR', `Kode endpoint error: ${m.message}`, { logs: m.logs }));
     });
     worker.once('error', (e: any) => finish(reject, new AppError(500, 'CODE_ERROR', `Kode endpoint error: ${String(e?.message ?? e).slice(0, 300)}`)));
-    worker.once('exit', () => finish(reject, new AppError(500, 'CODE_ERROR', 'Kode berhenti tak terduga (mungkin kehabisan memori).')));
+    worker.once('exit', () => finish(reject, new AppError(500, 'CODE_ERROR', 'Kode berhenti tak terduga (mungkin kehabisan memori)')));
   });
 }

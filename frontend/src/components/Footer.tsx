@@ -7,7 +7,7 @@ export function Footer() {
       <div className="container footer-grid">
         <div>
           <div className="brand"><Logo size={24} /><span>Seika One</span></div>
-          <p className="muted small">Platform REST API dengan manajemen API key, dashboard pemakaian, dan request log.</p>
+          <p className="muted small">Platform REST API dengan manajemen API key, dashboard pemakaian, dan request log</p>
         </div>
         <div>
           <div className="footer-title">Produk</div>

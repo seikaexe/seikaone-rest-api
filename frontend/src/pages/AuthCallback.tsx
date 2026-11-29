@@ -14,7 +14,7 @@ export default function AuthCallback() {
     let active = true;
     const token = new URLSearchParams(window.location.hash.slice(1)).get('token');
     if (!token) {
-      setMessage('Token login tidak ditemukan. Silakan coba lagi.');
+      setMessage('Token login tidak ditemukan, silakan coba lagi');
       navigate('/login?error=GOOGLE_FAILED', { replace: true });
       return () => { active = false; };
     }
@@ -27,7 +27,7 @@ export default function AuthCallback() {
     }).catch(() => {
       tokenStore.clear();
       if (active) {
-        setMessage('Login gagal diverifikasi. Silakan coba lagi.');
+        setMessage('Login gagal diverifikasi, silakan coba lagi');
         navigate('/login?error=GOOGLE_FAILED', { replace: true });
       }
     });

@@ -4,14 +4,14 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { ErrorState, Loading, PageHead } from '../components/ui';
 
 export default function Status() {
-  usePageMeta('Status', 'Status layanan dan endpoint Seika One.');
+  usePageMeta('Status', 'Status layanan dan endpoint Seika One');
   const { data, error, loading, retry } = useFetch(async (s) => {
     const [health, docs] = await Promise.all([api.health(s), api.docs(s)]);
     return { health, endpoints: docs.categories.flatMap((c) => c.endpoints) };
   });
   return (
     <section className="container section narrow">
-      <PageHead eyebrow="Legal" title="Status" desc="Kondisi layanan saat halaman ini dimuat." />
+      <PageHead eyebrow="Legal" title="Status" desc="Kondisi layanan saat halaman ini dimuat" />
       {loading && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
       {data && (

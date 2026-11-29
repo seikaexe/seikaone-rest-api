@@ -9,7 +9,7 @@ const orderSchema = z.object({ plan: z.string().trim().min(1).max(30), period: z
 
 export const create = async (req: Request, res: Response) => {
   const r = orderSchema.safeParse(req.body ?? {});
-  if (!r.success) throw new AppError(400, 'VALIDATION_ERROR', 'Paket dan periode wajib diisi.');
+  if (!r.success) throw new AppError(400, 'VALIDATION_ERROR', 'Paket dan periode wajib diisi');
   const order = await orders.createOrder(currentUser(req), r.data);
   res.status(201).json({ order: orders.publicOrder(order) });
 };
@@ -22,7 +22,7 @@ export const config = (_req: Request, res: Response) => res.json({ enabled: gate
 
 // Publik, dipanggil gateway. Dijaga token rahasia di URL; isi body hanya penunjuk pesanan, status dicek ulang ke gateway.
 export const webhook = async (req: Request, res: Response) => {
-  if (!orders.webhookTokenValid(req.query.token)) throw new AppError(401, 'UNAUTHORIZED', 'Token webhook tidak valid.');
+  if (!orders.webhookTokenValid(req.query.token)) throw new AppError(401, 'UNAUTHORIZED', 'Token webhook tidak valid');
   const order = await orders.handleWebhook(refFromWebhook(req.body));
   res.json({ ok: true, status: order?.status ?? 'unknown' });
 };

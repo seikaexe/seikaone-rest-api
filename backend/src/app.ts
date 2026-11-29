@@ -50,7 +50,7 @@ export function createApp(): Express {
       // Di belakang Cloudflare Tunnel, IP klien asli ada di CF-Connecting-IP (origin tidak terbuka langsung).
       keyGenerator: (req) => (env.behindCloudflare && req.get('cf-connecting-ip')) || req.ip || 'unknown',
       handler: (_req, res) =>
-        res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Terlalu banyak request. Coba lagi nanti.' } }),
+        res.status(429).json({ error: { code: 'RATE_LIMITED', message: 'Terlalu banyak request, coba lagi nanti' } }),
     }),
   );
   app.use(express.json({ limit: '300kb' }));

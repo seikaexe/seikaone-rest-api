@@ -19,7 +19,7 @@ export const publicOrder = (o: Order) => ({
 const newId = () => `SKR-${Date.now().toString(36).toUpperCase()}${randomBytes(3).toString('hex').toUpperCase()}`;
 const ownOrder = (user: User, id: string): Order => {
   const o = getDb().orders.find((x) => x.id === id && x.userId === user.id);
-  if (!o) throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan.');
+  if (!o) throw new AppError(404, 'NOT_FOUND', 'Pesanan tidak ditemukan');
   return o;
 };
 
@@ -43,14 +43,14 @@ export function createOrder(user: User, input: OrderInput): Promise<Order> {
 }
 
 async function createOrderNow(user: User, { plan: planId, period }: OrderInput): Promise<Order> {
-  if (isOwner(user)) throw new AppError(400, 'OWNER_NO_PLAN', 'Owner sudah unlimited permanen dan tidak perlu membeli paket.');
-  if (!gateway.gatewayConfigured()) throw new AppError(503, 'PAYMENT_NOT_CONFIGURED', 'Pembayaran otomatis belum diaktifkan oleh pemilik situs.');
+  if (isOwner(user)) throw new AppError(400, 'OWNER_NO_PLAN', 'Owner sudah unlimited permanen dan tidak perlu membeli paket');
+  if (!gateway.gatewayConfigured()) throw new AppError(503, 'PAYMENT_NOT_CONFIGURED', 'Pembayaran otomatis belum diaktifkan oleh pemilik situs');
   const plan = allPlans().find((p) => p.id === planId);
-  if (!plan || plan.id === 'free') throw new AppError(400, 'VALIDATION_ERROR', 'Paket tidak bisa dibeli.');
-  if (!PERIOD_DAYS[period]) throw new AppError(400, 'VALIDATION_ERROR', 'Periode ini belum bisa dibeli otomatis. Hubungi admin.');
+  if (!plan || plan.id === 'free') throw new AppError(400, 'VALIDATION_ERROR', 'Paket tidak bisa dibeli');
+  if (!PERIOD_DAYS[period]) throw new AppError(400, 'VALIDATION_ERROR', 'Periode ini belum bisa dibeli otomatis, hubungi admin');
   // Harga SELALU dibaca dari server; angka dari klien tidak pernah dipakai.
   const amount = priceFor(plan.id, period);
-  if (!amount) throw new AppError(400, 'PRICE_NOT_SET', 'Harga paket ini belum ditetapkan. Hubungi admin.');
+  if (!amount) throw new AppError(400, 'PRICE_NOT_SET', 'Harga paket ini belum ditetapkan, hubungi admin');
 
   const db = getDb();
   const now = Date.now();
@@ -62,7 +62,7 @@ async function createOrderNow(user: User, { plan: planId, period }: OrderInput):
   // Tagihan yang sama dan masih berlaku dipakai ulang: klik berkali-kali tidak membuat tagihan ganda.
   const same = pending.find((o) => o.planId === plan.id && o.period === period && o.amount === amount && Date.parse(o.expiresAt) > now);
   if (same) return same;
-  if (pending.length >= MAX_PENDING) throw new AppError(429, 'TOO_MANY_PENDING', 'Terlalu banyak pesanan belum dibayar. Selesaikan atau tunggu sampai kedaluwarsa.');
+  if (pending.length >= MAX_PENDING) throw new AppError(429, 'TOO_MANY_PENDING', 'Terlalu banyak pesanan belum dibayar, selesaikan atau tunggu sampai kedaluwarsa');
 
   const order: Order = {
     id: newId(), userId: user.id, planId: plan.id, planName: plan.name, period, days: PERIOD_DAYS[period], amount,

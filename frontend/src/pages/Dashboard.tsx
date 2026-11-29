@@ -11,9 +11,9 @@ import { TrafficChart } from '../components/TrafficChart';
 import { ErrorState, EmptyState, Loading, PageHead, StatCard, fmt, fmtDate } from '../components/ui';
 
 export default function Dashboard() {
-  usePageMeta('Dashboard', 'Ringkasan pemakaian dan manajemen API key.');
+  usePageMeta('Dashboard', 'Ringkasan pemakaian dan manajemen API key');
   const toast = useToast();
-  const dash = useFetch((s) => api.dashboard(s));
+  const dash = useFetch((s) => api.dashboard(s), [], { refreshMs: 5000 });
   const keys = useFetch((s) => api.keys(s));
   const [open, setOpen] = useState(false);
   const [label, setLabel] = useState('');
@@ -26,7 +26,7 @@ export default function Dashboard() {
   const close = useCallback(() => { setOpen(false); setCreated(null); setLabel(''); setCopied(false); }, []);
 
   const copy = async (text: string, msg = 'Disalin ke clipboard') => {
-    try { await navigator.clipboard.writeText(text); toast(msg, 'success'); return true; } catch { toast('Gagal menyalin. Salin manual.', 'error'); return false; }
+    try { await navigator.clipboard.writeText(text); toast(msg, 'success'); return true; } catch { toast('Gagal menyalin, salin manual', 'error'); return false; }
   };
 
   const create = async () => {
@@ -42,7 +42,7 @@ export default function Dashboard() {
   };
 
   const revoke = async (id: string, name: string, prefix: string, last4: string) => {
-    if (!window.confirm(`Hapus API key "${name}" secara permanen? Aplikasi yang memakainya akan langsung ditolak.`)) return;
+    if (!window.confirm(`Hapus API key "${name}" secara permanen? Aplikasi yang memakainya akan langsung ditolak`)) return;
     try {
       const saved = apiKeyStore.get();
       await api.deleteKey(id);
@@ -61,7 +61,7 @@ export default function Dashboard() {
       <PageHead
         eyebrow="Ringkasan, real time"
         title="Dashboard"
-        desc="Monitoring pemakaian API, limit harian, dan aktivitas request terkini."
+        desc="Monitoring pemakaian API, limit harian, dan aktivitas request terkini"
         actions={<><button className="btn btn-line btn-sm" onClick={refresh}><RefreshCw size={13} /> Refresh</button><Link className="btn btn-line btn-sm" to="/docs">Docs</Link></>}
       />
 
@@ -81,7 +81,7 @@ export default function Dashboard() {
           <div className="card block">
             <div className="block-head"><h3>Traffic, 24 jam terakhir</h3><div className="legend"><span className="dot dot-req" />Requests <span className="dot dot-err" />Errors</div></div>
             <TrafficChart data={d.traffic} />
-            <p className="muted small">Jam dalam UTC.</p>
+            <p className="muted small">Jam dalam UTC</p>
           </div>
         </>
       )}
@@ -104,7 +104,7 @@ export default function Dashboard() {
           <button className="btn btn-dark btn-sm" onClick={() => setOpen(true)}><Plus size={13} /> Key baru</button>
         </div>
         {keys.error && <ErrorState message={keys.error.message} onRetry={keys.retry} />}
-        {keys.data && list.length === 0 && <EmptyState title="Belum ada API key" hint="Buat key pertama untuk mulai memanggil API." />}
+        {keys.data && list.length === 0 && <EmptyState title="Belum ada API key" hint="Buat key pertama untuk mulai memanggil API" />}
         {list.length > 0 && (
           <div className="table-wrap">
             <table>
@@ -127,7 +127,7 @@ export default function Dashboard() {
 
       <div className="card block">
         <div className="block-head"><h3>Aktivitas terbaru</h3><Link className="link small" to="/request-log">View all</Link></div>
-        {d && d.recent.length === 0 && <EmptyState title="Belum ada request" hint="Kirim request pertamamu untuk melihat aktivitas di sini." />}
+        {d && d.recent.length === 0 && <EmptyState title="Belum ada request" hint="Kirim request pertamamu untuk melihat aktivitas di sini" />}
         {d && d.recent.length > 0 && (
           <ul className="activity">
             {d.recent.map((r) => (
@@ -141,7 +141,7 @@ export default function Dashboard() {
         {created ? (
           <>
             <h3>API key dibuat</h3>
-            <p className="muted small">Salin sekarang. Key tersimpan di perangkat ini, kamu bisa melihat atau menyembunyikannya dari Profile dan Dashboard.</p>
+            <p className="muted small">Salin sekarang, key tersimpan di perangkat ini, kamu bisa melihat atau menyembunyikannya dari Profile dan Dashboard</p>
             <code className="secret">{showKeys ? created : '••••••••••••••••••••••••'}</code>
             <button className="btn btn-line btn-sm" type="button" onClick={() => setShowKeys((v) => !v)}>
               {showKeys ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -155,7 +155,7 @@ export default function Dashboard() {
         ) : (
           <>
             <h3>Buat API key</h3>
-            <label className="form"><span>Nama key</span><input value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} placeholder="mis. aplikasi-produksi" onKeyDown={(e) => { if (e.key === 'Enter') create(); }} /></label>
+            <label className="form"><span>Nama key</span><input value={label} maxLength={40} onChange={(e) => setLabel(e.target.value)} placeholder="misalnya aplikasi-produksi" onKeyDown={(e) => { if (e.key === 'Enter') create(); }} /></label>
             <div className="modal-actions">
               <button className="btn btn-dark" disabled={busy || !label.trim()} onClick={create}>{busy ? 'Membuat…' : 'Buat key'}</button>
               <button className="btn btn-line" onClick={close}>Batal</button>

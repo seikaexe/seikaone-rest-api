@@ -11,14 +11,14 @@ const HOST_RE = /^(?:[a-z0-9-]+\.)*tiktok\.com$/i; // tiktok.com, www., m., vm.,
 // Validasi + normalisasi URL TikTok. Melempar AppError 400 bila bukan URL TikTok yang aman.
 export function normalizeUrl(input: unknown): string {
   const raw = String(input ?? '').trim();
-  if (!raw) throw new AppError(400, 'INVALID_URL', 'Parameter "url" wajib diisi.');
-  if (raw.length > 500) throw new AppError(400, 'INVALID_URL', 'URL terlalu panjang.');
+  if (!raw) throw new AppError(400, 'INVALID_URL', 'Parameter "url" wajib diisi');
+  if (raw.length > 500) throw new AppError(400, 'INVALID_URL', 'URL terlalu panjang');
   let u: URL;
   try { u = new URL(raw); } catch { throw new AppError(400, 'INVALID_URL', 'URL tidak valid. Contoh: https://www.tiktok.com/@user/video/123...'); }
-  if (!['http:', 'https:'].includes(u.protocol)) throw new AppError(400, 'INVALID_URL', 'Hanya URL http(s) yang diterima.');
-  if (u.username || u.password) throw new AppError(400, 'INVALID_URL', 'URL tidak boleh memuat kredensial.');
-  if (!HOST_RE.test(u.hostname)) throw new AppError(400, 'INVALID_URL', 'Hanya URL TikTok (tiktok.com) yang didukung.');
-  if (u.port && u.port !== '443' && u.port !== '80') throw new AppError(400, 'INVALID_URL', 'Port URL tidak valid.');
+  if (!['http:', 'https:'].includes(u.protocol)) throw new AppError(400, 'INVALID_URL', 'Hanya URL http(s) yang diterima');
+  if (u.username || u.password) throw new AppError(400, 'INVALID_URL', 'URL tidak boleh memuat kredensial');
+  if (!HOST_RE.test(u.hostname)) throw new AppError(400, 'INVALID_URL', 'Hanya URL TikTok (tiktok.com) yang didukung');
+  if (u.port && u.port !== '443' && u.port !== '80') throw new AppError(400, 'INVALID_URL', 'Port URL tidak valid');
   u.protocol = 'https:';
   u.port = '';
   u.hash = '';
@@ -48,12 +48,12 @@ const num = (v: unknown): number | null => (Number.isFinite(Number(v)) ? Number(
 
 // Bentuk respons tikwm: { code: 0, msg, data: { id, title, play, wmplay, music_info, author, images, ... } }
 export function parseProvider(json: any, base: string = PROVIDER_URL) {
-  if (!json || typeof json !== 'object') throw new AppError(502, 'UPSTREAM_ERROR', 'Respons provider TikTok tidak dikenali.');
+  if (!json || typeof json !== 'object') throw new AppError(502, 'UPSTREAM_ERROR', 'Respons provider TikTok tidak dikenali');
   if (Number(json.code) !== 0 || !json.data) {
     const msg = String(json.msg || '');
-    if (/limit/i.test(msg)) throw new AppError(429, 'UPSTREAM_RATE_LIMIT', 'Provider TikTok sedang membatasi request. Coba lagi sebentar.');
-    if (/pars|not found|private|unavailable|invalid|removed|delete/i.test(msg)) throw new AppError(404, 'VIDEO_NOT_FOUND', 'Video tidak ditemukan, privat, atau sudah dihapus.');
-    throw new AppError(502, 'UPSTREAM_ERROR', 'Provider TikTok gagal memproses URL ini.');
+    if (/limit/i.test(msg)) throw new AppError(429, 'UPSTREAM_RATE_LIMIT', 'Provider TikTok sedang membatasi request, coba lagi sebentar');
+    if (/pars|not found|private|unavailable|invalid|removed|delete/i.test(msg)) throw new AppError(404, 'VIDEO_NOT_FOUND', 'Video tidak ditemukan, privat, atau sudah dihapus');
+    throw new AppError(502, 'UPSTREAM_ERROR', 'Provider TikTok gagal memproses URL ini');
   }
   const d = json.data;
   const images = (Array.isArray(d.images) ? d.images : []).map((i: unknown) => abs(i, base)).filter((x: string | null): x is string => Boolean(x));
@@ -103,10 +103,10 @@ export async function download(url: unknown, { fetchImpl = fetch, providerUrl = 
     });
   } catch (e: any) {
     const timeout = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-    throw new AppError(timeout ? 504 : 502, timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR', timeout ? 'Provider TikTok tidak merespons tepat waktu.' : 'Tidak dapat terhubung ke provider TikTok.');
+    throw new AppError(timeout ? 504 : 502, timeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_ERROR', timeout ? 'Provider TikTok tidak merespons tepat waktu' : 'Tidak dapat terhubung ke provider TikTok');
   }
-  if (res.status === 429) throw new AppError(429, 'UPSTREAM_RATE_LIMIT', 'Provider TikTok sedang membatasi request. Coba lagi sebentar.');
+  if (res.status === 429) throw new AppError(429, 'UPSTREAM_RATE_LIMIT', 'Provider TikTok sedang membatasi request, coba lagi sebentar');
   const json = await res.json().catch(() => null);
-  if (!res.ok) throw new AppError(502, 'UPSTREAM_ERROR', `Provider TikTok membalas HTTP ${res.status}.`);
+  if (!res.ok) throw new AppError(502, 'UPSTREAM_ERROR', `Provider TikTok membalas HTTP ${res.status}`);
   return { source: target, ...parseProvider(json, api.origin) };
 }

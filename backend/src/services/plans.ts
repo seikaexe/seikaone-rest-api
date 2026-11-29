@@ -67,8 +67,8 @@ export function allPlans(): PlanView[] {
 // Owner menetapkan harga satu paket. `prices` = { harian?, mingguan?, bulanan? } angka rupiah atau null.
 export function setPlanPrices(planId: string, prices: PeriodPrices) {
   const plan = catalogRepository.plans().find((p) => p.id === planId);
-  if (!plan) throw new AppError(404, 'NOT_FOUND', 'Paket tidak ditemukan.');
-  if (plan.id === 'free') throw new AppError(400, 'VALIDATION_ERROR', 'Paket Free selalu gratis dan harganya tidak bisa diubah.');
+  if (!plan) throw new AppError(404, 'NOT_FOUND', 'Paket tidak ditemukan');
+  if (plan.id === 'free') throw new AppError(400, 'VALIDATION_ERROR', 'Paket Free selalu gratis dan harganya tidak bisa diubah');
   const db = getDb();
   db.settings.planPrices[plan.id] = { ...(db.settings.planPrices[plan.id] ?? {}), ...prices };
   save();

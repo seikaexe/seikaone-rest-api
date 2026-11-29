@@ -15,21 +15,21 @@ export const gatewayConfigured = () => Boolean(env.pay.apiKey);
 
 // Dipanggil dengan path tanpa query supaya apikey tidak pernah masuk log atau pesan error.
 async function call(method: 'GET' | 'POST', path: string, params?: Record<string, unknown>): Promise<Record<string, any>> {
-  if (!gatewayConfigured()) throw new AppError(503, 'PAYMENT_NOT_CONFIGURED', 'Pembayaran otomatis belum diaktifkan oleh pemilik situs.');
+  if (!gatewayConfigured()) throw new AppError(503, 'PAYMENT_NOT_CONFIGURED', 'Pembayaran otomatis belum diaktifkan oleh pemilik situs');
   const qs = new URLSearchParams({ apikey: env.pay.apiKey });
   for (const [k, v] of Object.entries(params ?? {})) if (v !== undefined && v !== null) qs.set(k, String(v));
   let res: Response;
   try {
     res = await fetch(`${env.pay.baseUrl}${path}?${qs}`, { method, headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(env.pay.timeoutMs) });
   } catch {
-    throw new AppError(502, 'PAYMENT_GATEWAY_UNREACHABLE', 'Payment gateway tidak bisa dihubungi. Coba lagi sebentar.');
+    throw new AppError(502, 'PAYMENT_GATEWAY_UNREACHABLE', 'Payment gateway tidak bisa dihubungi, coba lagi sebentar');
   }
   const text = await res.text();
   let json: Record<string, any> | null = null;
   try { json = text ? JSON.parse(text) : null; } catch { /* bukan JSON */ }
   if (!res.ok || json?.success === false) {
     console.error(`[pay] ${method} ${path} -> ${res.status}`, text.slice(0, 300));
-    throw new AppError(502, 'PAYMENT_GATEWAY_ERROR', 'Payment gateway menolak permintaan. Coba lagi atau hubungi admin.');
+    throw new AppError(502, 'PAYMENT_GATEWAY_ERROR', 'Payment gateway menolak permintaan, coba lagi atau hubungi admin');
   }
   return json ?? {};
 }
@@ -47,11 +47,11 @@ export function normalizeStatus(raw: unknown): OrderStatus {
 // Buat invoice QRIS. Mengembalikan { ref, payUrl, qrisImage, fee, total }.
 export async function createPayment({ amount, callbackUrl }: { amount: number; callbackUrl: string }) {
   const json = await call('GET', '/api/invoice', { amount, callback_url: callbackUrl });
-  if (!json.invoice_id || !json.payment_link) throw new AppError(502, 'PAYMENT_GATEWAY_ERROR', 'Respons payment gateway tidak berisi link pembayaran.');
+  if (!json.invoice_id || !json.payment_link) throw new AppError(502, 'PAYMENT_GATEWAY_ERROR', 'Respons payment gateway tidak berisi link pembayaran');
   // Nominal yang dikembalikan harus sama dengan yang diminta; kalau beda, jangan teruskan tagihan yang salah ke pelanggan.
   if (Number(json.amount) !== amount) {
     console.error(`[pay] nominal invoice ${json.invoice_id} tidak cocok: minta ${amount}, dapat ${json.amount}`);
-    throw new AppError(502, 'PAYMENT_GATEWAY_ERROR', 'Payment gateway mengembalikan nominal yang tidak sesuai.');
+    throw new AppError(502, 'PAYMENT_GATEWAY_ERROR', 'Payment gateway mengembalikan nominal yang tidak sesuai');
   }
   return {
     ref: String(json.invoice_id), payUrl: String(json.payment_link), qrisImage: json.qris_image ? String(json.qris_image) : null,

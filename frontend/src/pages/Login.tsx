@@ -9,16 +9,16 @@ import { Logo } from '../components/icons';
 import '../styles/auth.css';
 
 const OAUTH_MESSAGES: Record<string, string> = {
-  GOOGLE_NOT_CONFIGURED: 'Login Google belum dikonfigurasi di server.',
-  GOOGLE_DENIED: 'Login Google dibatalkan.',
-  GOOGLE_STATE_INVALID: 'Sesi login Google kedaluwarsa atau cookie diblokir. Silakan coba lagi.',
-  GOOGLE_CODE_MISSING: 'Google tidak mengirim kode otorisasi. Silakan coba lagi.',
-  GOOGLE_TOKEN_INVALID: 'Token dari Google tidak lolos verifikasi. Silakan coba lagi.',
-  GOOGLE_EMAIL_UNVERIFIED: 'Email Google kamu belum terverifikasi.',
-  GOOGLE_MISMATCH: 'Email ini sudah terhubung ke akun Google lain.',
-  GOOGLE_UNAVAILABLE: 'Google sedang tidak bisa dihubungi. Coba lagi sebentar.',
-  GOOGLE_FAILED: 'Login Google gagal. Silakan coba lagi.',
-  GOOGLE_EXCHANGE_FAILED: 'Google menolak proses login. Periksa redirect URI OAuth.',
+  GOOGLE_NOT_CONFIGURED: 'Login Google belum dikonfigurasi di server',
+  GOOGLE_DENIED: 'Login Google dibatalkan',
+  GOOGLE_STATE_INVALID: 'Sesi login Google kedaluwarsa atau cookie diblokir, silakan coba lagi',
+  GOOGLE_CODE_MISSING: 'Google tidak mengirim kode otorisasi, silakan coba lagi',
+  GOOGLE_TOKEN_INVALID: 'Token dari Google tidak lolos verifikasi, silakan coba lagi',
+  GOOGLE_EMAIL_UNVERIFIED: 'Email Google kamu belum terverifikasi',
+  GOOGLE_MISMATCH: 'Email ini sudah terhubung ke akun Google lain',
+  GOOGLE_UNAVAILABLE: 'Google sedang tidak bisa dihubungi, coba lagi sebentar',
+  GOOGLE_FAILED: 'Login Google gagal, silakan coba lagi',
+  GOOGLE_EXCHANGE_FAILED: 'Google menolak proses login, periksa redirect URI OAuth',
 };
 
 const GoogleIcon = () => (
@@ -86,17 +86,17 @@ export default function Login() {
   };
 
   const switchMode = (m: 'login' | 'register') => { setError(''); setParams(m === 'register' ? { mode: 'register' } : {}); };
-  const googleNote = google === 'off' ? 'Login Google belum diaktifkan.' : google === 'down' ? `Server tidak terjangkau${downWhy}. Muat ulang halaman sebentar lagi.` : '';
-  const shownError = error || (oauthError ? (OAUTH_MESSAGES[oauthError] ?? `Login Google gagal (${oauthError}).`) : '');
+  const googleNote = google === 'off' ? 'Login Google belum diaktifkan' : google === 'down' ? `Server tidak terjangkau${downWhy}, muat ulang halaman sebentar lagi` : '';
+  const shownError = error || (oauthError ? (OAUTH_MESSAGES[oauthError] ?? `Login Google gagal (${oauthError})`) : '');
 
   return (
     <section className="au-wrap">
       <div className="au-shell">
         <aside className="au-side" aria-hidden="true">
           <div>
-            <span className="au-brand"><Logo size={26} /> Seika One</span>
-            <h2>REST API dengan manajemen API key.</h2>
-            <p>Satu akun untuk membuat key, memantau pemakaian, dan memanggil endpoint.</p>
+            <span className="au-brand"><Logo size={26} /> <span className="seika-name">Seika One</span></span>
+            <h2>REST API dengan manajemen API key</h2>
+            <p>Satu akun untuk membuat key, memantau pemakaian, dan memanggil endpoint</p>
           </div>
           <ul className="au-points">
             <li><i><KeyRound size={13} /></i> API key siap pakai dalam hitungan detik</li>
@@ -106,9 +106,9 @@ export default function Login() {
         </aside>
 
         <div className="au-main">
-          <div className="au-mobile-brand"><Logo size={24} /> Seika One</div>
+          <div className="au-mobile-brand"><Logo size={24} /> <span className="seika-name">Seika One</span></div>
           <h1>{isRegister ? 'Buat akun baru' : 'Selamat datang kembali'}</h1>
-          <p className="au-sub">{isRegister ? 'Daftar untuk mendapatkan API key.' : 'Masuk untuk membuka dashboard.'}</p>
+          <p className="au-sub">{isRegister ? 'Daftar untuk mendapatkan API key' : 'Masuk untuk membuka dashboard'}</p>
 
           <div className="au-tabs" role="tablist" aria-label="Masuk atau daftar">
             <button type="button" role="tab" className="au-tab" aria-selected={!isRegister} onClick={() => switchMode('login')}>Login</button>
@@ -142,7 +142,7 @@ export default function Login() {
             <button className="btn btn-dark au-submit" disabled={busy}>{busy ? 'Memproses…' : isRegister ? 'Buat akun' : 'Login'}</button>
           </form>
 
-          <p className="au-foot">Dengan melanjutkan kamu menyetujui <Link to="/terms">Syarat</Link> dan <Link to="/privacy">Kebijakan Privasi</Link>.</p>
+          <p className="au-foot">Dengan melanjutkan kamu menyetujui <Link to="/terms">Syarat</Link> dan <Link to="/privacy">Kebijakan Privasi</Link></p>
         </div>
       </div>
     </section>

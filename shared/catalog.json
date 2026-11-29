@@ -8,39 +8,39 @@
     {
       "id": "authentication",
       "title": "Authentication",
-      "body": "Kirim API key lewat header X-API-Key (atau Authorization: Bearer sk_...). Key hanya tampil sekali saat dibuat dan disimpan server dalam bentuk hash. Key yang dihapus langsung ditolak dengan 401 INVALID_API_KEY. Login dashboard memakai Google OAuth atau email + password. Akun Owner hanya bisa masuk lewat Google dan boleh memakai API key custom (bebas isi, bisa diganti kapan saja)."
+      "body": "Kirim API key lewat header X-API-Key (atau Authorization: Bearer sk_...), key hanya tampil sekali saat dibuat dan disimpan server dalam bentuk hash, key yang dihapus langsung ditolak dengan 401 INVALID_API_KEY, Login dashboard memakai Google OAuth atau email + password, akun Owner hanya bisa masuk lewat Google dan boleh memakai API key custom (bebas isi, bisa diganti kapan saja)"
     },
     {
       "id": "rate-limits",
       "title": "Rate Limits",
-      "body": "Limit mengikuti paket akun: Free 200 request/hari dan 60 request/menit, Premium 600 request/hari tanpa limit per menit, Enterprise 3.000 request/hari dengan priority queue (reset 00:00 WIB). Akun Owner tanpa batas permanen. Header X-RateLimit-Limit dan X-RateLimit-Remaining menunjukkan sisa kuota harian (bernilai unlimited untuk Owner). Saat habis, server membalas 429 DAILY_LIMIT atau RATE_LIMITED (per menit) dengan header Retry-After. Selain itu ada rate limit per IP (RATE_LIMIT_MAX per RATE_LIMIT_WINDOW_MS)."
+      "body": "Limit mengikuti paket akun: Free 200 request/hari dan 60 request/menit, Premium 600 request/hari tanpa limit per menit, Enterprise 3.000 request/hari dengan priority queue (reset 00:00 WIB), akun Owner tanpa batas permanen, header X-RateLimit-Limit dan X-RateLimit-Remaining menunjukkan sisa kuota harian (bernilai unlimited untuk Owner), saat habis, server membalas 429 DAILY_LIMIT atau RATE_LIMITED (per menit) dengan header Retry-After, selain itu ada rate limit per IP (RATE_LIMIT_MAX per RATE_LIMIT_WINDOW_MS)"
     },
     {
       "id": "errors",
       "title": "Error Codes",
-      "body": "400 VALIDATION_ERROR / INVALID_URL: input tidak valid. 401 API_KEY_REQUIRED / INVALID_API_KEY. 404 NOT_FOUND. 429 RATE_LIMITED / DAILY_LIMIT. 503 STORAGE_UNAVAILABLE: penyimpanan data (GitHub) sedang bermasalah, ulangi sebentar lagi. 502/504 UPSTREAM_ERROR / UPSTREAM_TIMEOUT: layanan sumber gagal. 500 INTERNAL_ERROR."
+      "body": "400 VALIDATION_ERROR / INVALID_URL: input tidak valid, 401 API_KEY_REQUIRED / INVALID_API_KEY, 404 NOT_FOUND, 429 RATE_LIMITED / DAILY_LIMIT, 503 STORAGE_UNAVAILABLE: penyimpanan data (GitHub) sedang bermasalah, ulangi sebentar lagi, 502/504 UPSTREAM_ERROR / UPSTREAM_TIMEOUT: layanan sumber gagal, 500 INTERNAL_ERROR"
     }
   ],
   "faq": [
     {
       "q": "Bagaimana mendapatkan API key?",
-      "a": "Masuk dengan Google (atau daftar dengan email), buka Dashboard, lalu buat key baru. Key utuh hanya ditampilkan sekali, jadi salin dan simpan di tempat aman."
+      "a": "Masuk dengan Google (atau daftar dengan email), buka Dashboard, lalu buat key baru, key utuh hanya ditampilkan sekali, jadi salin dan simpan di tempat aman"
     },
     {
       "q": "Berapa kuota request harian?",
-      "a": "Free 200 request/hari (60/menit), Premium 600/hari, Enterprise 3.000/hari; reset 00:00 WIB. Akun Owner tidak dibatasi. Request yang ditolak karena kuota habis tidak dihitung."
+      "a": "Free 200 request/hari (60/menit), Premium 600/hari, Enterprise 3.000/hari; reset 00:00 WIB, akun Owner tidak dibatasi, request yang ditolak karena kuota habis tidak dihitung"
     },
     {
       "q": "Endpoint apa saja yang tersedia?",
-      "a": "Saat ini TikTok downloader (/api/v1/tiktok/downloader), ditambah endpoint buatan Owner lewat halaman Custom Endpoints. Daftar lengkap dan contoh respons ada di halaman Docs."
+      "a": "Saat ini TikTok downloader (/api/v1/tiktok/downloader), ditambah endpoint buatan Owner lewat halaman Custom Endpoints, daftar lengkap dan contoh respons ada di halaman Docs"
     },
     {
       "q": "Apakah isi request saya disimpan?",
-      "a": "Tidak. Request log hanya menyimpan method, route, status, durasi, waktu, dan awalan key. Isi body, header, query, dan IP tidak dicatat."
+      "a": "Tidak, request log hanya menyimpan method, route, status, durasi, waktu, dan awalan key, isi body, header, query, dan IP tidak dicatat"
     },
     {
       "q": "Bagaimana cara upgrade paket?",
-      "a": "Buka Buy Plan. Harga dan pembayaran diatur pemilik situs; setelah pembayaran, admin mengaktifkan paket di akun kamu."
+      "a": "Buka Buy Plan, harga dan pembayaran diatur pemilik situs; setelah pembayaran, admin mengaktifkan paket di akun kamu"
     }
   ],
   "changelog": [
@@ -74,7 +74,7 @@
         "Rilis awal Seika One (tema krem gelap)",
         "Login email/password dan Google OAuth; admin tanpa batas kuota, user 200 request/hari",
         "Endpoint scraper: Alight Motion (send, verify) dan TikTok downloader (GET/POST)",
-        "Fungsi tools (Base64, Hash, JSON, UUID, dll.) lewat /api/v1/tools/:slug/run dengan X-API-Key",
+        "Fungsi tools (Base64, Hash, JSON, UUID, dll) lewat /api/v1/tools/:slug/run dengan X-API-Key",
         "Dashboard, request log, leaderboard, feedback, Docs, dan konfigurasi deploy Cloudflare"
       ]
     }
@@ -214,7 +214,7 @@
       ]
     }
   ],
-  "plansNote": "Catatan: Request limit akan diperbarui setiap hari sesuai dengan paket yang aktif. Total request bersifat kumulatif dan tidak akan direset.",
+  "plansNote": "Catatan: Request limit akan diperbarui setiap hari sesuai dengan paket yang aktif, total request bersifat kumulatif dan tidak akan direset",
   "planCompare": [
     {
       "feature": "Request / Hari",
@@ -256,35 +256,35 @@
   "planFaq": [
     {
       "q": "Apa itu Seika One Platform?",
-      "a": "Seika One adalah platform REST API dengan manajemen API key, dashboard pemakaian, request log, leaderboard, dan dokumentasi. Buat akun, generate API key, lalu panggil endpoint dengan header X-API-Key."
+      "a": "Seika One adalah platform REST API dengan manajemen API key, dashboard pemakaian, request log, leaderboard, dan dokumentasi, buat akun, generate API key, lalu panggil endpoint dengan header X-API-Key"
     },
     {
       "q": "Bagaimana cara mendapatkan API Key?",
-      "a": "Masuk dengan Google atau daftar dengan email, buka Profile atau Dashboard, lalu generate API key. Key utuh hanya ditampilkan sekali, jadi salin dan simpan di tempat aman."
+      "a": "Masuk dengan Google atau daftar dengan email, buka Profile atau Dashboard, lalu generate API key, key utuh hanya ditampilkan sekali, jadi salin dan simpan di tempat aman"
     },
     {
       "q": "Apakah ada free tier?",
-      "a": "Ada. Paket Free gratis selamanya dengan 200 request/hari dan 60 request/menit, tanpa kartu kredit."
+      "a": "Ada, paket Free gratis selamanya dengan 200 request/hari dan 60 request/menit, tanpa kartu kredit"
     },
     {
       "q": "Bagaimana sistem rate limit bekerja?",
-      "a": "Setiap akun punya kuota harian (reset 00:00 WIB) dan, untuk Free, limit 60 request/menit. Sisa kuota ada di header X-RateLimit-Remaining. Saat habis, server membalas 429 dengan header Retry-After. Request yang ditolak tidak dihitung."
+      "a": "Setiap akun punya kuota harian (reset 00:00 WIB) dan, untuk Free, limit 60 request/menit, sisa kuota ada di header X-RateLimit-Remaining, saat habis, server membalas 429 dengan header Retry-After, request yang ditolak tidak dihitung"
     },
     {
       "q": "Bisakah saya menambahkan endpoint sendiri?",
-      "a": "Endpoint ditambahkan oleh pemilik situs lewat modul scraper di folder backend/src/scrape/, lalu otomatis muncul di Docs dan OpenAPI. Pengguna biasa tidak bisa menambah endpoint dari dashboard."
+      "a": "Endpoint ditambahkan oleh pemilik situs lewat modul scraper di folder backend/src/scrape/, lalu otomatis muncul di Docs dan OpenAPI, pengguna biasa tidak bisa menambah endpoint dari dashboard"
     },
     {
       "q": "Apakah data saya aman?",
-      "a": "Password disimpan sebagai hash, API key hanya disimpan sebagai hash SHA-256, dan request log tidak menyimpan isi body, header, query, maupun IP."
+      "a": "Password disimpan sebagai hash, API key hanya disimpan sebagai hash SHA-256, dan request log tidak menyimpan isi body, header, query, maupun IP"
     },
     {
       "q": "Format response seperti apa yang digunakan?",
-      "a": "Semua endpoint membalas JSON. Respons sukses memuat success: true; error memakai bentuk { error: { code, message } } dengan kode HTTP yang sesuai."
+      "a": "Semua endpoint membalas JSON, respons sukses memuat success: true; error memakai bentuk { error: { code, message } } dengan kode HTTP yang sesuai"
     },
     {
       "q": "Bisakah saya upgrade atau downgrade plan?",
-      "a": "Bisa kapan saja. Hubungi admin lewat tombol beli, sebutkan email akunmu, dan admin akan mengaktifkan paket yang kamu pilih."
+      "a": "Bisa kapan saja, hubungi admin lewat tombol beli, sebutkan email akunmu, dan admin akan mengaktifkan paket yang kamu pilih"
     }
   ],
   "addons": []

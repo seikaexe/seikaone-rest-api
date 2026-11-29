@@ -134,7 +134,7 @@ export function createGithubRemote({ repo, token, branch = '', dir = 'data', api
   const fail = async (res: Response, what: string) => {
     const t = await res.text().catch(() => '');
     const hint = res.status === 401 || res.status === 403 || res.status === 404
-      ? ' Periksa GITHUB_DB_TOKEN (izin Contents: read & write) dan GITHUB_DB_REPO.' : '';
+      ? ' Periksa GITHUB_DB_TOKEN (izin Contents: read & write) dan GITHUB_DB_REPO' : '';
     return new Error(`GitHub ${what} gagal (${res.status}).${hint} ${t.slice(0, 160)}`.trim());
   };
 

@@ -30,18 +30,18 @@ export function requireSession(req: Request, _res: Response, next: NextFunction)
   resolveWithRefresh(
     find,
     (user) => { req.user = user; next(); },
-    () => next(new AppError(401, 'UNAUTHORIZED', 'Silakan login terlebih dahulu.')),
+    () => next(new AppError(401, 'UNAUTHORIZED', 'Silakan login terlebih dahulu')),
   );
 }
 
 // Pengguna dari requireSession / requireApiKey. Melempar 401 bila dipanggil tanpa middleware itu.
 export function currentUser(req: Request): User {
-  if (!req.user) throw new AppError(401, 'UNAUTHORIZED', 'Silakan login terlebih dahulu.');
+  if (!req.user) throw new AppError(401, 'UNAUTHORIZED', 'Silakan login terlebih dahulu');
   return req.user;
 }
 
 export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
-  if (req.user?.role !== 'admin') return next(new AppError(403, 'FORBIDDEN', 'Khusus admin.'));
+  if (req.user?.role !== 'admin') return next(new AppError(403, 'FORBIDDEN', 'Khusus admin'));
   next();
 }
 
@@ -51,12 +51,12 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
 // Owner (admin) tidak kena satupun: tanpa batas permanen.
 export function requireApiKey(req: Request, res: Response, next: NextFunction) {
   const raw = req.get('x-api-key') || bearer(req);
-  if (!raw) return next(new AppError(401, 'API_KEY_REQUIRED', 'Sertakan API key lewat header X-API-Key.'));
+  if (!raw) return next(new AppError(401, 'API_KEY_REQUIRED', 'Sertakan API key lewat header X-API-Key'));
   const find = () => { const key = findActiveByRaw(raw); const user = key && findById(key.userId); return key && user ? { key, user } : null; };
   resolveWithRefresh(
     find,
     ({ key, user }) => admit(req, res, next, key, user),
-    () => next(new AppError(401, 'INVALID_API_KEY', 'API key tidak valid atau sudah dicabut.')),
+    () => next(new AppError(401, 'INVALID_API_KEY', 'API key tidak valid atau sudah dicabut')),
   );
 }
 
@@ -69,20 +69,20 @@ function admit(req: Request, res: Response, next: NextFunction, key: ApiKeyRecor
 
   // Maintenance: endpoint scraper ditutup untuk user biasa, Owner tetap bisa menguji.
   if (user.role !== 'admin' && maintenanceEnabled()) {
-    const msg = siteSettings().maintenance.message || 'Layanan sedang dalam perawatan. Coba lagi nanti.';
+    const msg = siteSettings().maintenance.message || 'Layanan sedang dalam perawatan, coba lagi nanti';
     return next(new AppError(503, 'MAINTENANCE', msg));
   }
 
   if (!unlimited && used >= (limit as number)) {
     res.set('X-RateLimit-Remaining', '0');
     res.set('Retry-After', String(secondsUntilReset()));
-    return next(new AppError(429, 'DAILY_LIMIT', `Limit harian ${limit} request tercapai. Kuota reset jam 00:00 WIB. Coba lagi besok atau upgrade paket.`));
+    return next(new AppError(429, 'DAILY_LIMIT', `Limit harian ${limit} request tercapai, kuota reset jam 00:00 WIB, coba lagi besok atau upgrade paket`));
   }
 
   const m = minuteCheck(user, perMinute);
   if (!m.ok) {
     res.set('Retry-After', String(m.retryAfter));
-    return next(new AppError(429, 'RATE_LIMITED', `Limit ${perMinute} request/menit untuk paket ${plan.name} tercapai. Coba lagi dalam ${m.retryAfter} detik atau upgrade ke Premium untuk bebas rate-limit.`));
+    return next(new AppError(429, 'RATE_LIMITED', `Limit ${perMinute} request/menit untuk paket ${plan.name} tercapai, coba lagi dalam ${m.retryAfter} detik atau upgrade ke Premium untuk bebas rate-limit`));
   }
 
   minuteTake(user, perMinute);

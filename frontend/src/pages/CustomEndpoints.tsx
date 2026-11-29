@@ -111,7 +111,7 @@ function curlFor(e: CustomEndpoint): string {
 }
 
 export default function CustomEndpoints() {
-  usePageMeta('Custom Endpoints', 'Tambah endpoint dengan menempel kode, scrape URL, atau respons otomatis (khusus Owner).');
+  usePageMeta('Custom Endpoints', 'Tambah endpoint dengan menempel kode, scrape URL, atau respons otomatis (khusus Owner)');
   const { user } = useAuth();
   const toast = useToast();
   const isOwner = !!user?.isOwner;
@@ -131,7 +131,7 @@ export default function CustomEndpoints() {
     return (
       <section className="container section narrow ce-page">
         <PageHead eyebrow="Pages" title="Custom Endpoints" />
-        <EmptyState title="Khusus Owner" hint="Halaman ini hanya bisa diakses oleh akun Owner." />
+        <EmptyState title="Khusus Owner" hint="Halaman ini hanya bisa diakses oleh akun Owner" />
       </section>
     );
   }
@@ -179,7 +179,7 @@ export default function CustomEndpoints() {
   };
 
   const runTest = async () => {
-    if (!form.code.trim()) { toast('Tempel kodenya dulu.', 'error'); return; }
+    if (!form.code.trim()) { toast('Tempel kodenya dulu', 'error'); return; }
     setTesting(true);
     setTestResult(null);
     try {
@@ -200,17 +200,17 @@ export default function CustomEndpoints() {
     e.preventDefault();
     const slug = form.slug.trim().replace(/^\/+|\/+$/g, '');
     const categoryName = form.catMode === 'existing' ? form.catExisting : form.catNew.trim();
-    if (!categoryName) { toast('Pilih atau isi kategori.', 'error'); return; }
-    if (clash) { toast(`Kategori "${clash.name}" sudah ada. Pilih: gabung ke kategori itu atau pakai nama lain.`, 'error'); return; }
-    if (!slug) { toast('Path endpoint wajib diisi.', 'error'); return; }
-    if (form.mode === 'code' && !form.code.trim()) { toast('Kode wajib diisi.', 'error'); return; }
+    if (!categoryName) { toast('Pilih atau isi kategori', 'error'); return; }
+    if (clash) { toast(`Kategori "${clash.name}" sudah ada, pilih: gabung ke kategori itu atau pakai nama lain`, 'error'); return; }
+    if (!slug) { toast('Path endpoint wajib diisi', 'error'); return; }
+    if (form.mode === 'code' && !form.code.trim()) { toast('Kode wajib diisi', 'error'); return; }
 
     let response: Record<string, unknown> | undefined;
     if (form.mode === 'static') {
       try {
         response = form.responseText.trim() ? JSON.parse(form.responseText) : {};
       } catch {
-        toast('Respons otomatis harus JSON yang valid.', 'error');
+        toast('Respons otomatis harus JSON yang valid', 'error');
         return;
       }
     }
@@ -256,7 +256,7 @@ export default function CustomEndpoints() {
 
   const copyCurl = async (e: CustomEndpoint) => {
     try { await navigator.clipboard.writeText(curlFor(e)); toast('cURL disalin', 'success'); }
-    catch { toast('Tidak bisa menyalin otomatis. Salin manual dari dokumentasi.', 'error'); }
+    catch { toast('Tidak bisa menyalin otomatis, salin manual dari dokumentasi', 'error'); }
   };
 
   const namedParams = form.params.filter((p) => p.name.trim());
@@ -273,13 +273,13 @@ export default function CustomEndpoints() {
       <PageHead
         eyebrow="Pages"
         title="Custom Endpoints"
-        desc="Khusus Owner: tempel kode, scrape URL, atau respons otomatis. Endpoint langsung aktif tanpa restart."
+        desc="Khusus Owner: tempel kode, scrape URL, atau respons otomatis, endpoint langsung aktif tanpa restart"
         actions={<button type="button" className="btn btn-dark btn-sm" onClick={openCreate}><Plus size={14} /> Add Endpoint</button>}
       />
 
       {loading && !data && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
-      {data && data.endpoints.length === 0 && <EmptyState title="Belum ada endpoint kustom" hint='Klik "Add Endpoint", tempel kodenya, selesai.' />}
+      {data && data.endpoints.length === 0 && <EmptyState title="Belum ada endpoint kustom" hint='Klik "Add Endpoint", tempel kodenya, selesai' />}
 
       {data && data.endpoints.length > 0 && (
         <div className="ce-groups">
@@ -303,7 +303,7 @@ export default function CustomEndpoints() {
               ))}
             </div>
           ))}
-          <p className="muted small">Endpoint aktif otomatis tampil di Docs pada kategorinya. Dipanggil dengan <code>X-API-Key</code>; kuota harian ikut terpakai.</p>
+          <p className="muted small">Endpoint aktif otomatis tampil di Docs pada kategorinya, dipanggil dengan <code>X-API-Key</code>; kuota harian ikut terpakai</p>
         </div>
       )}
 
@@ -335,7 +335,7 @@ export default function CustomEndpoints() {
           {form.catMode === 'new' && (
             <label>
               Nama kategori baru
-              <input ref={newNameRef} value={form.catNew} onChange={(e) => setField('catNew', e.target.value)} maxLength={60} placeholder="mis. Tools" autoComplete="off" required />
+              <input ref={newNameRef} value={form.catNew} onChange={(e) => setField('catNew', e.target.value)} maxLength={60} placeholder="misalnya Tools" autoComplete="off" required />
             </label>
           )}
           {clash && (
@@ -385,14 +385,14 @@ export default function CustomEndpoints() {
                 placeholder={'return { pesan: "Halo " + params.nama };'}
                 {...RAW}
               />
-              <p className="muted small">Tulis isi fungsinya saja. Tersedia <code>params</code>, <code>query</code>, <code>body</code>, <code>fetch</code>, <code>log()</code>. Akhiri dengan <code>return {'{ ... }'}</code>. Disimpan otomatis sebagai file di <code>scrape/custom/</code>.</p>
+              <p className="muted small">Tulis isi fungsinya saja, tersedia <code>params</code>, <code>query</code>, <code>body</code>, <code>fetch</code>, <code>log()</code>, akhiri dengan <code>return {'{ ... }'}</code>, disimpan otomatis sebagai file di <code>scrape/custom/</code></p>
 
               <div className="ce-test">
                 <div className="block-head" style={{ marginBottom: 6 }}>
                   <span className="muted small">TES KODE</span>
                   <button type="button" className="btn btn-line btn-sm" onClick={runTest} disabled={testing}><Play size={12} /> {testing ? 'Menjalankan…' : 'Jalankan tes'}</button>
                 </div>
-                {namedParams.length === 0 && <p className="muted small">Klik &quot;Jalankan tes&quot;. Parameter yang dipakai kode (<code>params.nama</code>) otomatis muncul di sini.</p>}
+                {namedParams.length === 0 && <p className="muted small">Klik &quot;Jalankan tes&quot;, parameter yang dipakai kode (<code>params.nama</code>) otomatis muncul di sini</p>}
                 {form.params.map((p, i) => p.name.trim() && (
                   <input key={i} value={testValues[p.name] ?? ''} onChange={(e) => setTestValues((v) => ({ ...v, [p.name]: e.target.value }))} placeholder={`Nilai tes untuk ${p.name}${p.required ? ' (wajib)' : ''}`} {...RAW} />
                 ))}
@@ -415,8 +415,8 @@ export default function CustomEndpoints() {
             {form.params.length === 0 && (
               <p className="muted small">
                 {form.mode === 'code'
-                  ? 'Kosong tidak apa-apa: parameter dibaca otomatis dari kode saat disimpan (mis. params.nama).'
-                  : <>Belum ada parameter. Dipakai sebagai <code>{'{{nama}}'}</code> di respons atau URL scrape.</>}
+                  ? 'Kosong tidak apa-apa: parameter dibaca otomatis dari kode saat disimpan (misalnya params.nama)'
+                  : <>Belum ada parameter, dipakai sebagai <code>{'{{nama}}'}</code> di respons atau URL scrape</>}
               </p>
             )}
             <div className="ce-params">
@@ -457,7 +457,7 @@ export default function CustomEndpoints() {
             </>
           )}
 
-          {form.mode !== 'code' && <p className="muted small">Gunakan <code>{'{{nama_param}}'}</code> untuk menyisipkan nilai parameter ke respons atau URL.</p>}
+          {form.mode !== 'code' && <p className="muted small">Gunakan <code>{'{{nama_param}}'}</code> untuk menyisipkan nilai parameter ke respons atau URL</p>}
           <div className="modal-actions">
             <button type="button" className="btn btn-line btn-sm" onClick={() => setOpen(false)}>Batal</button>
             <button className="btn btn-dark btn-sm" disabled={busy}>{busy ? 'Menyimpan…' : editing ? 'Simpan' : 'Buat Endpoint'}</button>

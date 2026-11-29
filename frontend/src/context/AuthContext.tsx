@@ -53,7 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStore.clear();
     setUserState(null);
     setLoading(false);
-    toast('Sesi login berakhir. Silakan login lagi.', 'info');
+    toast('Sesi login berakhir, silakan login lagi', 'info');
   }, [toast]);
 
   useEffect(() => {

@@ -45,7 +45,7 @@ export default function App() {
       {site?.maintenance.enabled && !user?.isOwner && (
         <div className="container" style={{ paddingTop: 12 }}>
           <div className="card maintenance-bar" role="status">
-            <strong>Maintenance.</strong> {site.maintenance.message || 'Sebagian layanan sedang dalam perawatan.'}
+            <strong>Maintenance</strong> {site.maintenance.message || 'Sebagian layanan sedang dalam perawatan'}
           </div>
         </div>
       )}

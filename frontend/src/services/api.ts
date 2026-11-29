@@ -81,7 +81,7 @@ async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSi
     let json: any = null;
     try { json = text ? JSON.parse(text) : null; } catch { /* body bukan JSON */ }
     if (!res.ok) {
-      const err = new ApiError(res.status, json?.error?.code ?? 'HTTP_ERROR', json?.error?.message ?? `Permintaan gagal (${res.status}).`, json?.error?.details);
+      const err = new ApiError(res.status, json?.error?.code ?? 'HTTP_ERROR', json?.error?.message ?? `Permintaan gagal (${res.status})`, json?.error?.details);
       // 401 sesi saat sedang login bisa sementara (instance server baru bangun / data belum sinkron): coba sekali lagi
       // sebelum menganggap sesi habis. /auth/me diverifikasi sendiri oleh AuthProvider.
       if (res.status === 401 && err.code === 'UNAUTHORIZED' && token && path !== '/auth/me') {
@@ -97,8 +97,8 @@ async function request<T>(path: string, init: RequestInit = {}, signal?: AbortSi
     return json as T;
   } catch (e) {
     if (e instanceof ApiError) throw e;
-    if ((e as Error).name === 'AbortError') throw new ApiError(0, 'ABORTED', 'Permintaan dibatalkan atau melebihi batas waktu.');
-    throw new ApiError(0, 'NETWORK', 'Tidak dapat terhubung ke server API.');
+    if ((e as Error).name === 'AbortError') throw new ApiError(0, 'ABORTED', 'Permintaan dibatalkan atau melebihi batas waktu');
+    throw new ApiError(0, 'NETWORK', 'Tidak dapat terhubung ke server API');
   } finally {
     clearTimeout(timer);
   }

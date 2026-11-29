@@ -78,7 +78,7 @@ function Endpoint({ ep }: { ep: EndpointDoc }) {
           <div className="dx-field">
             <label>API Key</label>
             <input type="password" value={key} readOnly placeholder="Belum ada API key" autoComplete="off" />
-            {!key && <small className="muted">Belum ada API key. Buat di <Link to="/dashboard">Dashboard</Link>; key akan terisi otomatis di sini.</small>}
+            {!key && <small className="muted">Belum ada API key, buat di <Link to="/dashboard">Dashboard</Link>; key akan terisi otomatis di sini</small>}
           </div>
           <span className="dx-label">Parameters</span>
           {ep.params.map((p) => (
@@ -102,8 +102,8 @@ function Endpoint({ ep }: { ep: EndpointDoc }) {
 }
 
 export default function Docs() {
-  usePageMeta('Docs', 'Dokumentasi endpoint Seika One.');
-  const stats = useFetch((s) => api.stats(s));
+  usePageMeta('Docs', 'Dokumentasi endpoint Seika One');
+  const stats = useFetch((s) => api.stats(s), [], { refreshMs: 5000 });
   const docs = useFetch((s) => api.docs(s));
   const categories = useMemo(() => docs.data?.categories ?? [], [docs.data]);
   const data = stats.data;
@@ -120,7 +120,7 @@ export default function Docs() {
 
   return (
     <section className="container section">
-      <PageHead eyebrow="Overview" title="Docs" desc="Daftar endpoint dan cara memanggilnya dengan API key." />
+      <PageHead eyebrow="Overview" title="Docs" desc="Daftar endpoint dan cara memanggilnya dengan API key" />
       <div className="dx-stats">
         <div className="card dx-stat"><small>Req/Sessions</small><strong>{fmt(data?.totalRequests)}</strong></div>
         <div className="card dx-stat"><small>Endpoints</small><strong>{total}</strong></div>
@@ -140,7 +140,7 @@ export default function Docs() {
       })}
       {docs.loading && <Loading />}
       {docs.error && <ErrorState message={docs.error.message} onRetry={docs.retry} />}
-      {!docs.loading && !docs.error && shown.length === 0 && <p className="muted center">Endpoint tidak ditemukan.</p>}
+      {!docs.loading && !docs.error && shown.length === 0 && <p className="muted center">Endpoint tidak ditemukan</p>}
     </section>
   );
 }

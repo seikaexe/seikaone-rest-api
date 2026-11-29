@@ -7,26 +7,26 @@ import { ErrorState, Loading, PageHead, StatCard, fmt } from '../components/ui';
 const uptime = (s: number) => (s >= 3600 ? `${Math.floor(s / 3600)} j ${Math.floor((s % 3600) / 60)} m` : `${Math.floor(s / 60)} m ${s % 60} d`);
 
 export default function Stats() {
-  usePageMeta('Stats', 'Statistik layanan Seika One.');
-  const { data, error, loading, retry } = useFetch((s) => api.stats(s));
+  usePageMeta('Stats', 'Statistik layanan Seika One');
+  const { data, error, loading, retry } = useFetch((s) => api.stats(s), [], { refreshMs: 5000 });
   return (
     <section className="container section">
-      <PageHead eyebrow="Pages" title="Stats" desc="Statistik server. Hitungan request server bersifat in-memory dan reset saat restart." />
+      <PageHead eyebrow="Pages" title="Stats" desc="Statistik layanan, total request dan success rate dihitung dari database" />
       {loading && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
       {data && (
         <>
           <div className="grid-2">
-            <StatCard icon={<Activity size={16} />} label="Request (sejak start)" value={fmt(data.totalRequests)} sub={`Sejak ${new Date(data.since).toLocaleString('id-ID')}`} />
+            <StatCard icon={<Activity size={16} />} label="Total request" value={fmt(data.totalRequests)} sub="Permanen, dari database" />
             <StatCard icon={<CheckCircle2 size={16} />} label="Success rate" value={data.successRate == null ? '—' : `${data.successRate}%`} />
-            <StatCard icon={<XCircle size={16} />} label="Error" value={`${fmt(data.clientErrors)} / ${fmt(data.serverErrors)}`} sub="4xx / 5xx" />
+            <StatCard icon={<XCircle size={16} />} label="Request gagal" value={fmt(data.errorsTotal)} sub="Status 4xx dan 5xx" />
             <StatCard icon={<Clock size={16} />} label="Uptime" value={uptime(data.uptimeSeconds)} />
             <StatCard icon={<Users size={16} />} label="Akun terdaftar" value={fmt(data.registeredUsers)} />
             <StatCard icon={<KeyRound size={16} />} label="API key aktif" value={fmt(data.activeKeys)} sub={`${fmt(data.keyedRequestsTotal)} request ber-key (permanen)`} />
           </div>
           <div className="card block">
             <h3>Endpoint teratas</h3>
-            {data.topEndpoints.length === 0 ? <p className="muted">Belum ada request tercatat.</p> : (
+            {data.topEndpoints.length === 0 ? <p className="muted">Belum ada request tercatat</p> : (
               <ul className="activity">{data.topEndpoints.map((e) => <li key={e.endpoint}><code>{e.endpoint}</code><span className="muted small">{fmt(e.count)}</span></li>)}</ul>
             )}
           </div>

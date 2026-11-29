@@ -8,7 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { EmptyState, PageHead, fmtDate } from '../components/ui';
 
 export default function Feedback() {
-  usePageMeta('Feedback', 'Kirim saran atau laporan masalah.');
+  usePageMeta('Feedback', 'Kirim saran atau laporan masalah');
   const { user } = useAuth();
   const toast = useToast();
   const [message, setMessage] = useState('');
@@ -29,9 +29,9 @@ export default function Feedback() {
 
   return (
     <section className="container section narrow">
-      <PageHead eyebrow="Pages" title="Feedback" desc="Ceritakan saran, bug, atau fitur yang kamu butuhkan." />
+      <PageHead eyebrow="Pages" title="Feedback" desc="Ceritakan saran, bug, atau fitur yang kamu butuhkan" />
       {!user ? (
-        <div className="card block"><p>Silakan <Link className="link" to="/login" state={{ from: '/feedback' }}>login</Link> untuk mengirim feedback.</p></div>
+        <div className="card block"><p>Silakan <Link className="link" to="/login" state={{ from: '/feedback' }}>login</Link> untuk mengirim feedback</p></div>
       ) : (
         <form className="card block form" onSubmit={submit}>
           <label>Pesan<textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} minLength={5} maxLength={1000} required /></label>
