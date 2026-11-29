@@ -3,7 +3,7 @@ import type { EndpointParam } from '../types.ts';
 // Daftar endpoint. Hanya modul di folder scrape/ yang dihitung sebagai endpoint; route lain
 // (akun, API key, dashboard, aksi tombol di UI) adalah fungsi biasa dan tidak dicantumkan di sini.
 // Untuk menambah endpoint: buat modul scraper baru di folder ini, lalu daftarkan di bawah.
-const URL_EX = 'https://www.tiktok.com/@user/video/1234567890';
+const URL_EX = 'https://vt.tiktok.com/ZSsfKen1k/';
 
 export interface ScrapeEndpoint {
   category: string;
@@ -21,11 +21,11 @@ export const scrapeEndpoints: ScrapeEndpoint[] = [
   {
     category: 'downloader', categoryName: 'Downloader', module: 'tiktok', handler: 'tiktok',
     method: 'GET', path: '/v1/tiktok/downloader',
-    description: 'url (wajib): URL video TikTok yang akan diunduh',
+    description: 'url (wajib): URL video/foto TikTok. Data diambil langsung dari halaman TikTok tanpa provider API pihak ketiga.',
     params: [
       { name: 'url', in: 'query', required: true, type: 'string', placeholder: URL_EX },
     ],
-    sample: { success: true, source: URL_EX, type: 'video', title: '...', author: { username: 'user' }, media: { video: 'https://...', videoWatermark: 'https://...', images: [], audio: 'https://...' } },
+    sample: { success: true, platform: 'tiktok', source: URL_EX, type: 'video', title: '...', author: '@user', thumbnail: 'https://...', duration: 15, formats: [{ type: 'video', quality: '1080p', label: 'MP4 1080p', ext: 'mp4', url: 'https://...' }], media: { video: 'https://...', videoWatermark: null, images: [], audio: null } },
   },
 ];
 
