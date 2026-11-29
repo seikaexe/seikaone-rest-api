@@ -1,6 +1,6 @@
 // Diagnosa login Google: cetak konfigurasi efektif (secret disamarkan) dan uji jalur browser -> backend.
 // Jalankan: npm run check:oauth   (backend & frontend sebaiknya sedang menyala)
-const { env } = await import('../backend/src/config/env.js');
+const { env } = await import('../backend/src/config/env.ts');
 const mask = (v, n = 6) => (v ? `${v.slice(0, n)}… (${v.length} karakter)` : '(KOSONG)');
 const ok = (b) => (b ? 'OK   ' : 'GAGAL');
 let bad = 0;

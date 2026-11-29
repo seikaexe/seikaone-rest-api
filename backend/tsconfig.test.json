@@ -1,0 +1,9 @@
+{
+  // Test memakai objek req/res tiruan, jadi implicit-any dilonggarkan di sini; src tetap dicek ketat lewat tsconfig.json.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noImplicitAny": false,
+    "useUnknownInCatchVariables": false
+  },
+  "include": ["src", "test"]
+}

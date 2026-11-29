@@ -1,11 +1,11 @@
 # Seika One
 
 Platform REST API dengan manajemen API key: login, dashboard pemakaian, request log, leaderboard, feedback, dan dokumentasi.
-Frontend React + TypeScript + Vite; backend Node.js + Express + Zod. Tampilan krem + hitam dengan menu drawer kiri (tombol hamburger kanan atas).
+Frontend React + TypeScript + Vite; backend Node.js + Express + Zod (TypeScript). Tampilan krem + hitam dengan menu drawer kiri (tombol hamburger kanan atas).
 
 ## Status jujur
 - **Sudah ada dan ditulis lengkap:** register/login, API key (buat/cabut, hash), autentikasi `X-API-Key`, limit harian per paket, dashboard (stat, grafik 24 jam, quick action), request log per akun, leaderboard, profile, feedback, Buy Plan, Code Snippet (12 bahasa), Docs, Changelog, Stats, Status, Privacy/Terms.
-- **Teruji:** `npm test` (node:test, tanpa jaringan) mencakup akun, API key, limit/kuota, OAuth, GitHub store, payment, dan endpoint scraper. Frontend dicek dengan `npm run typecheck` dan `npm run build`.
+- **Teruji:** `npm test` (node:test, tanpa jaringan) mencakup akun, API key, limit/kuota, OAuth, GitHub store, payment, dan endpoint scraper. Backend dan frontend dicek dengan `npm run typecheck` dan `npm run build`.
 - **Belum ada:** verifikasi email, reset password. Pembayaran otomatis butuh `PAY_API_KEY`; tanpa itu paket diaktifkan admin.
 - **Paket & harga:** semua di `shared/catalog.json` (`plans`, `planCompare`, `planFaq`, `addons`). Free 200 req/hari + 60 req/menit, Premium 600/hari (Rp59.900/bulan, dari halaman referensi), Enterprise 3.000/hari. Harga yang belum ada (Premium harian/mingguan/custom, Enterprise, Addons) tampil "Hubungi admin" sampai diisi di `plans[].prices`.
 - **Yang benar-benar dipaksa server:** limit harian (reset 00:00 WIB), limit per menit (Free), mode maintenance, dan Owner tanpa batas. Baris fitur seperti Netflix, IP Whitelist, dan jeda 30s-1m Premium baru tampilan; belum ada endpoint/logikanya.
@@ -31,7 +31,7 @@ Cukup **tempel kode**. Tidak perlu edit file, tidak perlu restart.
 1. Login sebagai Owner (Google, email ada di `ADMIN_EMAILS`) -> menu **Custom Endpoints** -> **Add Endpoint**.
 2. Isi **Kategori**, **Method**, dan **Path** (hasilnya `/api/<path>`, mis. `v2/tiktok/downloader`). Mode sudah **Kode JavaScript**. Segment pertama tidak boleh memakai path bawaan seperti `auth` atau `v1`. Endpoint lama `/api/custom/<path>` tetap bisa dipanggil.
 3. Tempel kode kamu, atau klik salah satu tombol contoh. Klik **Jalankan tes**: hasilnya langsung tampil, dan parameter yang dipakai kode (`params.nama`) otomatis muncul sebagai kolom isian.
-4. Klik **Buat Endpoint**. Selesai: endpoint langsung aktif dan kodenya otomatis tersimpan sebagai file di folder scrape: `backend/src/scrape/custom/get_<path>.js`.
+4. Klik **Buat Endpoint**. Selesai: endpoint langsung aktif dan kodenya otomatis tersimpan sebagai file di folder scrape: `backend/src/scrape/custom/get_<path>.js` (file kode buatan Owner, tetap `.js`).
 
 Panggil seperti endpoint lain (tombol **salin cURL** ada di tabel):
 ```bash
@@ -86,13 +86,13 @@ Kode berjalan di server dan hanya Owner yang bisa membuatnya. Kode dijalankan di
 
 ### Cara lain menambah endpoint
 - **Tanpa kode**: di form pilih mode *Teruskan ke URL* (tempel URL, `{{param}}` diganti nilai request) atau *Respons otomatis* (JSON tetap).
-- **Modul permanen di kode sumber** (fitur besar, punya sub-limit paket): buat modul di `backend/src/scrape/`, daftarkan di `scrape/endpoints.js`, dan sambungkan handler di `routes/api.js`.
+- **Modul permanen di kode sumber** (fitur besar, punya sub-limit paket): buat modul di `backend/src/scrape/`, daftarkan di `scrape/endpoints.ts`, dan sambungkan handler di `routes/api.ts`.
 
 ## Mengaktifkan paket Premium (admin)
 Daftar dengan email yang ada di `ADMIN_EMAILS`, login, lalu panggil `PUT /api/admin/users/plan` dengan header `Authorization: Bearer <token>` dan body `{"email":"user@contoh.com","plan":"premium"}`. Token ada di respons `/api/auth/login`.
 
 ## Endpoint
-**Endpoint = hanya modul di `backend/src/scrape/`** (daftar di `scrape/endpoints.js`) ditambah file kode buatan Owner di `backend/src/scrape/custom/` (lihat "Tambah endpoint" di atas): TikTok (hanya `GET /api/v1/tiktok/downloader`; `POST` dan path lama `/download` sudah dihapus). Akun, API key, dashboard, dan aksi tombol di UI adalah fungsi biasa, bukan endpoint. Domain produksi hanya `https://seikaone.my.id` (frontend + API di `/api`).
+**Endpoint = hanya modul di `backend/src/scrape/`** (daftar di `scrape/endpoints.ts`) ditambah file kode buatan Owner di `backend/src/scrape/custom/` (lihat "Tambah endpoint" di atas): TikTok (hanya `GET /api/v1/tiktok/downloader`; `POST` dan path lama `/download` sudah dihapus). Akun, API key, dashboard, dan aksi tombol di UI adalah fungsi biasa, bukan endpoint. Domain produksi hanya `https://seikaone.my.id` (frontend + API di `/api`).
 
 Publik: `/api/health`, `/docs`, `/stats`, `/openapi.json`, `/changelog`, `/plans`, `/leaderboard`.
 Akun (Bearer token): `/auth/register`, `/auth/login`, `/auth/me`, `/me`, `PUT|DELETE /me/avatar` (foto profil), `/me/password`, `/me/dashboard`, `/me/logs`, `/keys`, `/feedback`, `POST /me/apikey/rotate`, dan khusus Owner `PUT /me/apikey/custom` (API key bebas isi).
@@ -114,7 +114,7 @@ docker compose up --build   # UI di :8080, data di volume sakuraapis-data (nama 
 Struktur singkat ada di atas, konfigurasi ada di `.env.example`.
 
 ## Deploy Vercel
-Import repo ini di https://vercel.com/new. Biarkan Root Directory `.`, Framework `Vite`, Build Command `npm run build -w frontend`, Output Directory `frontend/dist`. `vercel.json` sudah mengatur route `/api/*` ke satu Vercel Function dan fallback SPA untuk frontend.
+Import repo ini di https://vercel.com/new. Biarkan Root Directory `.`, Framework `Vite`, Build Command `npm run build` (kompilasi TypeScript backend ke `backend/dist`, lalu build frontend), Output Directory `frontend/dist`. `vercel.json` sudah mengatur route `/api/*` ke satu Vercel Function dan fallback SPA untuk frontend.
 
 Set environment variables di Vercel (Dashboard -> Project -> Settings -> Environment Variables). Isi dengan domain yang dipakai:
 

@@ -1,6 +1,6 @@
 // Diagnosa koneksi database GitHub: token, repo, izin tulis, dan folder data.
 // Jalankan: npm run check:db
-const { env } = await import('../backend/src/config/env.js');
+const { env } = await import('../backend/src/config/env.ts');
 
 const mask = (v) => (v ? `${v.slice(0, 6)}… (${v.length} karakter)` : '(KOSONG)');
 const api = (env.githubDb.apiUrl || 'https://api.github.com').replace(/\/+$/, '');
