@@ -25,6 +25,8 @@ export interface User {
   googleId?: string;
   avatar?: string | null;
   avatarCustom?: boolean;
+  /** Terakhir kali user mengganti nama (batas: 1x per 7 hari, Owner bebas). */
+  nameChangedAt?: string;
   /** Diblokir admin: tidak bisa login maupun memakai API key. */
   banned?: boolean;
   bannedAt?: string;

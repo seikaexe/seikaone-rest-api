@@ -334,3 +334,28 @@ textarea { resize: vertical; }
 .leaderboard-page table th:last-child, .leaderboard-page table td:last-child { text-align:center; }
 .fb-count { display: flex; justify-content: space-between; gap: 8px; margin-top: -4px; }
 .fb-send { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+
+/* Daftar kartu yang bisa diklik (API key, feedback): satu kolom, detail muncul di tengah layar */
+.row-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.row-card { width: 100%; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 13px 14px; text-align: left; color: inherit; font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); border-radius: 14px; transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.row-card:hover { border-color: #c8ad87; transform: translateY(-1px); box-shadow: 0 5px 18px #24180c0d; }
+.row-card:focus-visible { outline: 3px solid #d8b16c; outline-offset: 2px; }
+.row-card.is-dim { opacity: .6; }
+.row-main { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.row-title { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.row-code { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.row-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 1.5; }
+.row-open { flex: none; color: var(--muted); font-size: 11px; font-weight: 700; }
+.row-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 11px; background: var(--soft); }
+.row-icon.lg { width: 46px; height: 46px; border-radius: 14px; }
+.row-modal-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.row-modal-head > div { min-width: 0; overflow-wrap: anywhere; }
+.row-modal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.row-modal-actions .btn { flex: 1 1 auto; justify-content: center; }
+.lb-avatar.lg { width: 48px; height: 48px; font-size: 18px; }
+.fb-stars { color: #d59b2c; font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
+.fb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.fb-full { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fb-mine { align-items: flex-start !important; }
+.fb-mine .lb-avatar { margin-top: 2px; }
+@media (max-width: 480px) { .row-open { display: none; } }

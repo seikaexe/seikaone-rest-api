@@ -90,6 +90,7 @@ export default function Profile() {
     finally { setBusy(false); }
   };
 
+  const nameLocked = !user.isOwner && Boolean(user.nextNameChangeAt) && Date.parse(user.nextNameChangeAt as string) > Date.now();
   const d = data?.dash;
   const unlimited = user.unlimited;
   const pct = d && !unlimited && d.dailyLimit ? Math.min(100, Math.round((d.todayRequests / Math.max(1, d.dailyLimit)) * 100)) : 0;
@@ -166,8 +167,9 @@ export default function Profile() {
 
       <form className="card block form" onSubmit={saveName}>
         <h3>Nama tampilan</h3>
-        <label>Nama (tampil di leaderboard)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required /></label>
-        <button className="btn btn-dark" disabled={busy || !name.trim() || name.trim() === user.name}>Simpan</button>
+        <label>Nama (tampil di leaderboard)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required disabled={nameLocked} /></label>
+        <p className="muted small">{user.isOwner ? 'Owner bebas mengganti nama kapan saja.' : nameLocked ? `Nama bisa diganti lagi pada ${fmtDate(user.nextNameChangeAt ?? null)}.` : 'Nama bisa diganti 7 hari sekali.'}</p>
+        <button className="btn btn-dark" disabled={busy || nameLocked || !name.trim() || name.trim() === user.name}>Simpan</button>
       </form>
       <form className="card block form" onSubmit={savePassword}>
         <h3>Ganti password</h3>

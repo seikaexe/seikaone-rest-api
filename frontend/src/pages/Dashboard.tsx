@@ -9,6 +9,7 @@ import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
 import { TrafficChart } from '../components/TrafficChart';
 import { ErrorState, EmptyState, Loading, PageHead, StatCard, fmt, fmtDate } from '../components/ui';
+import type { KeyRecord } from '../types';
 
 export default function Dashboard() {
   usePageMeta('Dashboard', 'Ringkasan pemakaian dan manajemen API key');
@@ -21,6 +22,8 @@ export default function Dashboard() {
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [showKeys, setShowKeys] = useState(false);
+  const [selId, setSelId] = useState<string | null>(null);
+  const [revealSel, setRevealSel] = useState(false);
 
   const refresh = useCallback(() => { dash.retry(); keys.retry(); }, [dash, keys]);
   const close = useCallback(() => { setOpen(false); setCreated(null); setLabel(''); setCopied(false); }, []);
@@ -48,6 +51,7 @@ export default function Dashboard() {
       await api.deleteKey(id);
       if (saved.startsWith(prefix) && saved.endsWith(last4)) apiKeyStore.clearIf(saved);
       toast('API key dihapus permanen', 'success');
+      setSelId(null);
       refresh();
     } catch (e) { toast((e as Error).message, 'error'); }
   };
@@ -55,6 +59,11 @@ export default function Dashboard() {
   const d = dash.data;
   const list = keys.data?.keys ?? [];
   const activeKeys = list.filter((k) => !k.revokedAt).length;
+  const sel: KeyRecord | null = list.find((k) => k.id === selId) ?? null;
+  // Key lengkap hanya ada di perangkat yang membuatnya (server cuma menyimpan hash).
+  const savedKey = apiKeyStore.get();
+  const fullKeyOf = (k: KeyRecord) => (savedKey.length >= 16 && savedKey.startsWith(k.prefix) && savedKey.endsWith(k.last4) ? savedKey : null);
+  const openKey = (k: KeyRecord) => { setRevealSel(false); setSelId(k.id); };
 
   return (
     <section className="container section dashboard-page">
@@ -106,21 +115,18 @@ export default function Dashboard() {
         {keys.error && <ErrorState message={keys.error.message} onRetry={keys.retry} />}
         {keys.data && list.length === 0 && <EmptyState title="Belum ada API key" hint="Buat key pertama untuk mulai memanggil API" />}
         {list.length > 0 && (
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Nama</th><th>Key</th><th>Request</th><th>Terakhir dipakai</th><th /></tr></thead>
-              <tbody>
-                {list.map((k) => (
-                  <tr key={k.id} className={k.revokedAt ? 'dim' : ''}>
-                    <td>{k.label}{k.revokedAt && <span className="badge badge-off">nonaktif</span>}</td>
-                    <td><code>{showKeys && apiKeyStore.get().startsWith(k.prefix) && apiKeyStore.get().endsWith(k.last4) ? apiKeyStore.get() : `${k.prefix}••••••••${k.last4}`}</code></td>
-                    <td>{fmt(k.total)}</td>
-                    <td>{fmtDate(k.lastUsedAt)}</td>
-                    <td>{!k.revokedAt && <div className="row-actions">{apiKeyStore.get().startsWith(k.prefix) && apiKeyStore.get().endsWith(k.last4) && <button className="icon-btn" aria-label={showKeys ? 'Sembunyikan API key' : 'Tampilkan API key'} onClick={() => setShowKeys((v) => !v)}>{showKeys ? <EyeOff size={14} /> : <Eye size={14} />}</button>}<button className="icon-btn" aria-label={`Hapus key ${k.label}`} onClick={() => revoke(k.id, k.label, k.prefix, k.last4)}><Trash2 size={14} /></button></div>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="row-list">
+            {list.map((k) => (
+              <button type="button" key={k.id} className={`row-card${k.revokedAt ? ' is-dim' : ''}`} onClick={() => openKey(k)} aria-label={`Lihat detail API key ${k.label}`}>
+                <span className="row-icon"><KeyRound size={16} /></span>
+                <span className="row-main">
+                  <span className="row-title"><strong>{k.label}</strong>{k.custom && <span className="badge">custom</span>}{k.revokedAt && <span className="badge badge-off">nonaktif</span>}</span>
+                  <code className="row-code">{k.prefix}••••••••{k.last4}</code>
+                  <span className="muted small">{fmt(k.total)} request · terakhir dipakai {fmtDate(k.lastUsedAt)}</span>
+                </span>
+                <span className="row-open">Lihat detail</span>
+              </button>
+            ))}
           </div>
         )}
       </div>
@@ -136,6 +142,33 @@ export default function Dashboard() {
           </ul>
         )}
       </div>
+
+      <Modal open={!!sel} onClose={() => setSelId(null)} label={sel ? `Detail API key ${sel.label}` : 'Detail API key'}>
+        {sel && (() => {
+          const full = fullKeyOf(sel);
+          return (
+            <>
+              <div className="row-modal-head">
+                <span className="row-icon lg"><KeyRound size={20} /></span>
+                <div><strong>{sel.label}</strong><div className="muted small">{sel.revokedAt ? 'Nonaktif' : 'Aktif'}{sel.custom ? ' · custom' : ''}</div></div>
+              </div>
+              <code className="secret">{full && revealSel ? full : `${sel.prefix}••••••••${sel.last4}`}</code>
+              <dl className="kv small">
+                <div><dt>Total request</dt><dd>{fmt(sel.total)}</dd></div>
+                <div><dt>Terakhir dipakai</dt><dd>{fmtDate(sel.lastUsedAt)}</dd></div>
+                <div><dt>Dibuat</dt><dd>{fmtDate(sel.createdAt)}</dd></div>
+              </dl>
+              {!full && !sel.revokedAt && <p className="muted small">Key lengkap hanya tersimpan di perangkat yang membuatnya. Buat key baru bila ingin menyalinnya di sini.</p>}
+              <div className="row-modal-actions">
+                {full && <button className="btn btn-line" onClick={() => setRevealSel((v) => !v)}>{revealSel ? <EyeOff size={14} /> : <Eye size={14} />} {revealSel ? 'Sembunyikan' : 'Tampilkan'}</button>}
+                {full && <button className="btn btn-line" onClick={() => copy(full, 'API key disalin')}><Copy size={14} /> Salin</button>}
+                {!sel.revokedAt && <button className="btn btn-danger" onClick={() => revoke(sel.id, sel.label, sel.prefix, sel.last4)}><Trash2 size={14} /> Hapus</button>}
+              </div>
+              <div className="modal-actions"><button className="btn btn-dark" onClick={() => setSelId(null)}>Tutup</button></div>
+            </>
+          );
+        })()}
+      </Modal>
 
       <Modal open={open} onClose={close} label="Buat API key">
         {created ? (

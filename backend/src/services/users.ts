@@ -50,6 +50,7 @@ export const publicUser = (u: User) => {
     unlimited: q.unlimited, dailyLimit: q.limit,
     isOwner: q.plan.id === 'owner', verified: q.plan.id === 'owner',
     avatar: u.avatar ?? null, hasPassword: Boolean(u.passwordHash), createdAt: u.createdAt,
+    nextNameChangeAt: nextNameChangeAt(u),
   };
 };
 
@@ -148,8 +149,24 @@ export async function changePassword(user: User, { current, next }: { current?: 
   save();
 }
 
+// Ganti nama: 1x per 7 hari untuk user biasa; Owner tanpa batas.
+export const NAME_COOLDOWN_MS = 7 * 86_400_000;
+const isOwnerUser = (u: User) => quotaFor(u).plan.id === 'owner';
+export const nextNameChangeAt = (u: User): string | null => {
+  if (isOwnerUser(u) || !u.nameChangedAt) return null;
+  const at = Date.parse(u.nameChangedAt) + NAME_COOLDOWN_MS;
+  return Number.isFinite(at) && at > Date.now() ? new Date(at).toISOString() : null;
+};
+
 export function updateProfile(user: User, { name }: { name: string }) {
+  if (name === user.name) return user;
+  const next = nextNameChangeAt(user);
+  if (next) {
+    const days = Math.max(1, Math.ceil((Date.parse(next) - Date.now()) / 86_400_000));
+    throw new AppError(429, 'NAME_COOLDOWN', `Nama hanya bisa diganti 7 hari sekali, coba lagi ${days} hari lagi`);
+  }
   user.name = name;
+  if (!isOwnerUser(user)) user.nameChangedAt = new Date().toISOString();
   save();
   return user;
 }

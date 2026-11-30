@@ -32,6 +32,11 @@ export const orders = (req: Request, res: Response) =>
   res.json(admin.listOrders({ status: str(req.query.status), q: str(req.query.q).slice(0, 80), page: int(req.query.page, 1) }));
 
 export const feedback = (_req: Request, res: Response) => {
-  const names = new Map(getDb().users.map((u) => [u.id, u.email]));
-  res.json({ feedback: [...getDb().feedback].reverse().slice(0, 300).map((f) => ({ ...f, email: names.get(f.userId) ?? '-' })) });
+  const db = getDb();
+  const byId = new Map(db.users.map((u) => [u.id, u]));
+  const items = [...db.feedback].reverse().slice(0, 300);
+  // Foto profil dikirim sekali per user (bukan per pesan) supaya respons tetap kecil.
+  const avatars: Record<string, string> = {};
+  for (const f of items) { const a = byId.get(f.userId)?.avatar; if (a) avatars[f.userId] = a; }
+  res.json({ feedback: items.map((f) => ({ ...f, email: byId.get(f.userId)?.email ?? '-' })), avatars });
 };

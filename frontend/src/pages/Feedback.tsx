@@ -56,7 +56,7 @@ export default function Feedback() {
           {mine.data && mine.data.feedback.length === 0 && <EmptyState title="Belum ada feedback" />}
           <ul className="activity">
             {mine.data?.feedback.map((f) => (
-              <li key={f.id}><div><p>{f.message}</p><span className="muted small">{fmtDate(f.at)}{f.rating ? ` · rating ${f.rating}/5` : ''}</span></div></li>
+              <li key={f.id} className="fb-mine"><span className="lb-avatar">{user.avatar ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" /> : user.name.slice(0, 1).toUpperCase()}</span><div><p>{f.message}</p><span className="muted small">{fmtDate(f.at)}{f.rating ? ` · rating ${f.rating}/5` : ''}</span></div></li>
             ))}
           </ul>
         </div>

@@ -147,3 +147,22 @@ test('mailer: tolak penerima ditandai 400, gangguan SMTP ditandai 503 tanpa meny
   mailer2.setMailTransport({ sendMail: async () => { throw Object.assign(new Error('Invalid login'), { code: 'EAUTH' }); } } as never);
   await assert.rejects(() => mailer2.sendMail({ to: 'x@example.com', subject: 's', html: 'h', text: 't' }), { code: 'MAIL_UNAVAILABLE' });
 });
+
+test('ganti nama: user biasa 7 hari sekali, Owner bebas', async () => {
+  const u = await users.register({ email: 'nama@example.com', password: 'rahasia123', emailVerified: true });
+  users.updateProfile(u, { name: 'Nama Satu' });
+  assert.equal(u.name, 'Nama Satu');
+  assert.ok(users.nextNameChangeAt(u));
+  assert.equal(users.publicUser(u).nextNameChangeAt, users.nextNameChangeAt(u));
+  assert.throws(() => users.updateProfile(u, { name: 'Nama Dua' }), { code: 'NAME_COOLDOWN' });
+  assert.equal(users.updateProfile(u, { name: 'Nama Satu' }).name, 'Nama Satu'); // nama sama = tidak dihitung
+  const realNow = Date.now;
+  Date.now = () => realNow() + 7 * 86_400_000 + 1000;
+  try { assert.equal(users.updateProfile(u, { name: 'Nama Dua' }).name, 'Nama Dua'); } finally { Date.now = realNow; }
+  const owner = getDb().users.find((x) => x.role === 'admin') ?? users.loginWithGoogle({ sub: 'g-owner-name', email: 'boss@example.com', name: 'Boss', picture: '' } as never);
+  assert.equal(owner.role, 'admin');
+  users.updateProfile(owner, { name: 'Owner A' });
+  users.updateProfile(owner, { name: 'Owner B' });
+  assert.equal(owner.name, 'Owner B');
+  assert.equal(users.nextNameChangeAt(owner), null);
+});

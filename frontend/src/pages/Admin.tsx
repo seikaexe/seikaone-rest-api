@@ -272,33 +272,59 @@ function Finance({ overview }: { overview: AdminOverview }) {
   );
 }
 
+function FbAvatar({ name, src, large = false }: { name: string; src?: string; large?: boolean }) {
+  return <span className={`lb-avatar${large ? ' lg' : ''}`}>{src ? <img src={src} alt="" referrerPolicy="no-referrer" /> : (name.trim().slice(0, 1) || '?').toUpperCase()}</span>;
+}
+
 function FeedbackList() {
   const toast = useToast();
   const { data, error, loading, retry } = useFetch((s) => api.adminFeedback(s), [], { refreshMs: 10000 });
-  const [removing, setRemoving] = useState<number | null>(null);
+  const [selId, setSelId] = useState<number | null>(null);
+  const [removing, setRemoving] = useState(false);
   if (loading && !data) return <Loading />;
   if (error && !data) return <ErrorState message={error.message} onRetry={retry} />;
   if (!data || data.feedback.length === 0) return <EmptyState title="Belum ada feedback" hint="Pesan dari halaman Feedback akan muncul di sini" />;
+  const sel = data.feedback.find((f) => f.id === selId) ?? null;
+  const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
   const remove = async (id: number) => {
     if (!window.confirm('Hapus feedback ini?')) return;
-    setRemoving(id);
-    try { await api.adminDeleteFeedback(id); toast('Feedback dihapus', 'success'); retry(); }
+    setRemoving(true);
+    try { await api.adminDeleteFeedback(id); toast('Feedback dihapus', 'success'); setSelId(null); retry(); }
     catch (e) { toast((e as Error).message, 'error'); }
-    finally { setRemoving(null); }
+    finally { setRemoving(false); }
   };
   return (
     <>
       <p className="muted small ad-total">{fmt(data.feedback.length)} feedback · diperbarui otomatis</p>
-      <div className="ad-feedback">
+      <div className="row-list">
         {data.feedback.map((f) => (
-          <article className="card" key={f.id}>
-            <div className="block-head"><strong>{f.name}</strong><span className="muted small">{fmtDate(f.at)}</span></div>
-            <div className="muted small ad-mono">{f.email}{f.rating ? ` · ${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}` : ''}</div>
-            <p className="info-body">{f.message}</p>
-            <div className="ad-fb-actions"><button className="btn btn-line btn-sm" disabled={removing === f.id} onClick={() => void remove(f.id)}><Trash2 size={13} /> Hapus</button></div>
-          </article>
+          <button type="button" key={f.id} className="row-card" onClick={() => setSelId(f.id)} aria-label={`Buka feedback dari ${f.name}`}>
+            <FbAvatar name={f.name} src={data.avatars?.[f.userId]} />
+            <span className="row-main">
+              <span className="row-title"><strong>{f.name}</strong>{f.rating ? <span className="fb-stars" aria-label={`Rating ${f.rating} dari 5`}>{stars(f.rating)}</span> : null}</span>
+              <span className="row-clamp">{f.message}</span>
+              <span className="muted small">{fmtDate(f.at)}</span>
+            </span>
+            <span className="row-open">Buka</span>
+          </button>
         ))}
       </div>
+      <Modal open={!!sel} onClose={() => setSelId(null)} label={sel ? `Feedback dari ${sel.name}` : 'Feedback'}>
+        {sel && (
+          <>
+            <div className="row-modal-head">
+              <FbAvatar name={sel.name} src={data.avatars?.[sel.userId]} large />
+              <div><strong>{sel.name}</strong><div className="muted small ad-mono">{sel.email}</div></div>
+            </div>
+            <div className="fb-meta muted small"><span>{fmtDate(sel.at)}</span>{sel.rating ? <span className="fb-stars">{stars(sel.rating)} {sel.rating}/5</span> : <span>Tanpa rating</span>}</div>
+            <p className="fb-full">{sel.message}</p>
+            <div className="modal-actions">
+              <button className="btn btn-danger" disabled={removing} onClick={() => void remove(sel.id)}><Trash2 size={14} /> Hapus</button>
+              <button className="btn btn-dark" onClick={() => setSelId(null)}>Tutup</button>
+            </div>
+          </>
+        )}
+      </Modal>
     </>
   );
 }

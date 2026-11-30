@@ -157,7 +157,7 @@ export const api = {
     const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString();
     return request<AdminOrdersPayload>(`/admin/orders${qs ? `?${qs}` : ''}`, {}, s);
   },
-  adminFeedback: (s?: AbortSignal) => request<{ feedback: AdminFeedback[] }>('/admin/feedback-list', {}, s),
+  adminFeedback: (s?: AbortSignal) => request<{ feedback: AdminFeedback[]; avatars: Record<string, string> }>('/admin/feedback-list', {}, s),
   adminDeleteFeedback: (id: number) => request<{ id: number }>(`/admin/feedback/${id}`, { method: 'DELETE' }),
   // feedback
   feedback: (s?: AbortSignal) => request<{ feedback: FeedbackItem[] }>('/feedback', {}, s),

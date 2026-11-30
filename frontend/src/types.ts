@@ -67,6 +67,8 @@ export interface User {
   avatar: string | null;
   hasPassword: boolean;
   createdAt: string;
+  /** ISO kapan nama boleh diganti lagi; null = boleh sekarang / Owner bebas. */
+  nextNameChangeAt?: string | null;
 }
 export type OrderStatus = 'pending' | 'paid' | 'expired' | 'cancelled';
 export interface Order {
