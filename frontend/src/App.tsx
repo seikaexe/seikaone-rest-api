@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { X, Wrench } from 'lucide-react';
+import { Info as InfoIcon, X, Wrench } from 'lucide-react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { Shell } from './components/Shell';
 import { Footer } from './components/Footer';
 import { RequireAuth } from './components/RequireAuth';
+import { Reveal } from './components/Reveal';
 import { useAuth } from './context/AuthContext';
 import { api } from './services/api';
 import type { SiteSettings } from './types';
@@ -25,16 +26,19 @@ const Status = lazy(() => import('./pages/Status'));
 const Legal = lazy(() => import('./pages/Legal'));
 const Login = lazy(() => import('./pages/Login'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
+const Admin = lazy(() => import('./pages/Admin'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 export default function App() {
   const { pathname, hash } = useLocation();
   const { user } = useAuth();
   const [site, setSite] = useState<SiteSettings | null>(null);
-  const [noticeClosed, setNoticeClosed] = useState(false);
+  // Pengumuman yang sudah ditutup diingat per isi (updatedAt) selama sesi, jadi tidak muncul lagi saat pindah halaman / muat ulang.
+  const [dismissedAt, setDismissedAt] = useState<string | null>(() => { try { return sessionStorage.getItem('seika-notice-dismissed-at'); } catch { return null; } });
+  const [closing, setClosing] = useState(false);
   useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
   const info = site?.information;
-  useEffect(() => { if (info?.updatedAt && sessionStorage.getItem('seika-notice-dismissed-at') !== info.updatedAt) setNoticeClosed(false); }, [info?.updatedAt]);
+  const noticeKey = info?.updatedAt ?? '';
   useEffect(() => {
     let alive = true;
     const load = () => api.site().then((value) => { if (alive) setSite(value); }).catch(() => {});
@@ -48,9 +52,24 @@ export default function App() {
   }
 
   const hasNotice = Boolean(info?.title.trim() || info?.body.trim());
+  const showNotice = hasNotice && dismissedAt !== noticeKey;
+  const closeNotice = () => setClosing(true);
+  const finishClose = () => {
+    try { sessionStorage.setItem('seika-notice-dismissed-at', noticeKey); } catch { /* storage diblokir */ }
+    setDismissedAt(noticeKey);
+    setClosing(false);
+  };
   return (
     <>
-      {hasNotice && !noticeClosed && <div className="site-notice" role="status"><div><strong>{info?.title || 'Informasi Seika One'}</strong>{info?.body && <p>{info.body}</p>}</div><button aria-label="Tutup informasi" onClick={() => { sessionStorage.setItem('seika-notice-dismissed-at', info?.updatedAt ?? ''); setNoticeClosed(true); }}><X size={18} /></button></div>}
+      {showNotice && (
+        <Reveal key={noticeKey} className="site-notice" show={!closing} onHidden={finishClose}>
+          <div className="site-notice-inner" role="status">
+            <span className="site-notice-icon" aria-hidden="true"><InfoIcon size={16} /></span>
+            <div className="site-notice-text"><strong>{info?.title || 'Informasi Seika One'}</strong>{info?.body && <p>{info.body}</p>}</div>
+            <button type="button" aria-label="Tutup informasi" onClick={closeNotice}><X size={16} /></button>
+          </div>
+        </Reveal>
+      )}
       <a href="#main" className="skip">Lewati ke konten</a>
       <Shell />
       <main id="main">
@@ -69,6 +88,7 @@ export default function App() {
             <Route path="/changelog" element={<Changelog />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/stats" element={<Stats />} />
+            <Route path="/admin" element={<RequireAuth><Admin /></RequireAuth>} />
             <Route path="/maintenance" element={<RequireAuth><Maintenance /></RequireAuth>} />
             <Route path="/information" element={<Information />} />
             <Route path="/status" element={<Status />} />

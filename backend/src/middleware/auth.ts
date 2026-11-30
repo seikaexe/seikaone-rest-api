@@ -29,7 +29,11 @@ export function requireSession(req: Request, _res: Response, next: NextFunction)
   const find = () => { const id = verifyToken(token); return id ? findById(id) : null; };
   resolveWithRefresh(
     find,
-    (user) => { req.user = user; next(); },
+    (user) => {
+      if (user.banned) return next(new AppError(403, 'ACCOUNT_SUSPENDED', 'Akun ini dinonaktifkan oleh admin, hubungi admin bila ini keliru'));
+      req.user = user;
+      next();
+    },
     () => next(new AppError(401, 'UNAUTHORIZED', 'Silakan login terlebih dahulu')),
   );
 }
@@ -61,6 +65,7 @@ export function requireApiKey(req: Request, res: Response, next: NextFunction) {
 }
 
 function admit(req: Request, res: Response, next: NextFunction, key: ApiKeyRecord, user: User) {
+  if (user.banned) return next(new AppError(403, 'ACCOUNT_SUSPENDED', 'Akun pemilik API key ini dinonaktifkan oleh admin'));
   const { unlimited, limit, perMinute, plan } = quotaFor(user);
   const used = todayCount(user);
   req.apiKey = key;

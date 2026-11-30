@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, BarChart3, BookOpen, Code2, CreditCard, FileText, History, Info, LayoutDashboard, LogOut, Menu, MessageSquare,
-  Radio, ScrollText, Trophy, User as UserIcon, Wrench, X, type LucideIcon,
+  Radio, ScrollText, ShieldCheck, Trophy, User as UserIcon, Wrench, X, type LucideIcon,
 } from 'lucide-react';
 import { Logo, VerifiedBadge } from './icons';
 import { useAuth } from '../context/AuthContext';
@@ -32,7 +32,7 @@ const baseGroups: Group[] = [
   ] },
 ];
 
-// Menu khusus Owner: Maintenance dan Information.
+// Menu khusus Owner: Dashboard Admin, Maintenance, dan Information.
 function navGroups(isOwner: boolean): Group[] {
   if (!isOwner) return baseGroups;
   return [
@@ -40,6 +40,7 @@ function navGroups(isOwner: boolean): Group[] {
       g.title === 'PAGES' ? { ...g, items: [...g.items] } : g,
     ),
     { title: 'OWNER', items: [
+      { to: '/admin', label: 'Dashboard Admin', icon: ShieldCheck },
       { to: '/maintenance', label: 'Maintenance', icon: Wrench },
       { to: '/information', label: 'Information', icon: Info },
     ] },

@@ -1,6 +1,7 @@
 import type {
   AuthResult, ChangelogEntry, CustomCategory, CustomEndpoint, CustomEndpointTestResult, Dashboard, DocsPayload, FeedbackItem, KeyRecord, LeaderRow, LogItem,
   Order, Plan, PlansPayload, SiteSettings, StatsPayload, User,
+  AdminFeedback, AdminOrdersPayload, AdminOverview, AdminUser, AdminUsersPayload, OtpRequestResult,
 } from '../types';
 
 // Satu domain: bila VITE_API_URL absolut tapi beda origin dengan halaman (mis. dibangun untuk domain lama), pakai '/api' relatif.
@@ -118,10 +119,11 @@ export const api = {
   setMaintenance: (enabled: boolean, message: string) => post<{ maintenance: SiteSettings['maintenance'] }>('/admin/maintenance', { enabled, message }, 'PUT'),
   setInformation: (title: string, body: string) => post<{ information: SiteSettings['information'] }>('/admin/information', { title, body }, 'PUT'),
   // konfigurasi dan login Google OAuth
-  authConfig: (s?: AbortSignal) => request<{ google: boolean; passwordLogin: boolean }>('/auth/config', {}, s),
+  authConfig: (s?: AbortSignal) => request<{ google: boolean; passwordLogin: boolean; registerOtp?: boolean }>('/auth/config', {}, s),
   googleStartUrl: () => `${BASE}/auth/google/start?return=${encodeURIComponent(window.location.origin)}`,
   // akun
-  register: (b: { email: string; password: string; name?: string }) => post<AuthResult>('/auth/register', b),
+  registerOtp: (email: string) => post<OtpRequestResult>('/auth/register/otp', { email }),
+  register: (b: { email: string; password: string; name?: string; otpToken?: string; code?: string }) => post<AuthResult>('/auth/register', b),
   login: (b: { email: string; password: string }) => post<AuthResult>('/auth/login', b),
   me: (s?: AbortSignal) => request<{ user: User }>('/auth/me', {}, s),
   updateMe: (name: string) => post<{ user: User }>('/me', { name }, 'PATCH'),
@@ -143,6 +145,19 @@ export const api = {
   // Owner: atur harga paket (null = tidak dijual untuk periode itu)
   setPlanPrices: (plan: string, prices: Partial<Record<'harian' | 'mingguan' | 'bulanan', number | null>>) =>
     post<{ plan: Plan }>(`/admin/plans/${encodeURIComponent(plan)}/prices`, { prices }, 'PUT'),
+  // dashboard admin (khusus Owner)
+  adminOverview: (s?: AbortSignal) => request<AdminOverview>('/admin/overview', {}, s),
+  adminUsers: (p: { q?: string; plan?: string; status?: string; page?: number }, s?: AbortSignal) => {
+    const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString();
+    return request<AdminUsersPayload>(`/admin/users${qs ? `?${qs}` : ''}`, {}, s);
+  },
+  adminUpdateUser: (id: string, patch: { plan?: string; days?: number | null; banned?: boolean }) => post<{ user: AdminUser }>(`/admin/users/${encodeURIComponent(id)}`, patch, 'PATCH'),
+  adminDeleteUser: (id: string) => request<{ id: string }>(`/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminOrders: (p: { status?: string; q?: string; page?: number }, s?: AbortSignal) => {
+    const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString();
+    return request<AdminOrdersPayload>(`/admin/orders${qs ? `?${qs}` : ''}`, {}, s);
+  },
+  adminFeedback: (s?: AbortSignal) => request<{ feedback: AdminFeedback[] }>('/admin/feedback-list', {}, s),
   // feedback
   feedback: (s?: AbortSignal) => request<{ feedback: FeedbackItem[] }>('/feedback', {}, s),
   sendFeedback: (message: string, rating?: number) => post<{ feedback: FeedbackItem; emailSent: boolean }>('/feedback', { message, ...(rating ? { rating } : {}) }),

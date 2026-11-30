@@ -6,6 +6,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ErrorState, Loading, PageHead, fmtDate } from '../components/ui';
+import { Reveal } from '../components/Reveal';
 
 export default function Information() {
   usePageMeta('Information', 'Informasi layanan Seika One');
@@ -50,13 +51,18 @@ export default function Information() {
       {error && <ErrorState message={error.message} onRetry={retry} />}
       {data && (
         <>
-          <div className="card block">
-            <div className="block-head">
-              <h3><Info size={14} /> {data.information.title || 'Belum ada informasi'}</h3>
-              <span className="muted small">{fmtDate(data.information.updatedAt)}</span>
-            </div>
-            <p className="info-body small">{data.information.body || 'Owner belum mengisi informasi'}</p>
-          </div>
+          <Reveal key={data.information.updatedAt ?? 'kosong'} className="info-reveal">
+            <article className="info-card">
+              <div className="info-card-head">
+                <span className="info-card-icon" aria-hidden="true"><Info size={16} /></span>
+                <div>
+                  <h2>{data.information.title || 'Belum ada informasi'}</h2>
+                  {data.information.updatedAt && <span className="muted small">Diperbarui {fmtDate(data.information.updatedAt)}</span>}
+                </div>
+              </div>
+              <p className="info-body">{data.information.body || 'Owner belum mengisi informasi'}</p>
+            </article>
+          </Reveal>
 
           {user?.isOwner && (
             <form className="card block form-grid" onSubmit={save}>

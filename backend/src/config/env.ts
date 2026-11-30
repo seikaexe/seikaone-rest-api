@@ -64,6 +64,15 @@ export const env = {
   resendApiKey: clean(process.env.RESEND_API_KEY),
   feedbackEmail: clean(process.env.FEEDBACK_EMAIL) || list(process.env.ADMIN_EMAILS || 'seikageen@gmail.com')[0] || '',
   feedbackFromEmail: clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <onboarding@resend.dev>',
+  // Pendaftaran akun wajib verifikasi kode OTP yang dikirim ke email lewat Resend (matikan hanya untuk tes: REGISTER_OTP=off).
+  otp: {
+    required: bool(process.env.REGISTER_OTP, true),
+    ttlMinutes: num(process.env.OTP_TTL_MINUTES, 10),
+    // Pengirim khusus OTP; kosong = sama dengan FEEDBACK_FROM_EMAIL. Domain pengirim harus sudah diverifikasi di resend.com.
+    fromEmail: clean(process.env.OTP_FROM_EMAIL) || clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <onboarding@resend.dev>',
+    resendCooldownSec: num(process.env.OTP_RESEND_COOLDOWN_SEC, 60),
+    maxAttempts: num(process.env.OTP_MAX_ATTEMPTS, 5),
+  },
   // Google OAuth 2.0 (authorization code + PKCE). Kosong = tombol Google dinonaktifkan.
   google: {
     // Alias nama variabel yang sering dipakai tutorial: GOOGLE_OAUTH_CLIENT_ID / GOOGLE_ID, dst.

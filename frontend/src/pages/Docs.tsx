@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, BookOpen, CheckCircle, ChevronDown, Layers } from 'lucide-react';
+import { Activity, BookOpen, CheckCircle, ChevronDown, Layers, Search, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api, apiKeyStore } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
@@ -7,7 +7,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { CodeBlock } from '../components/CodeBlock';
 import { ErrorState, Loading, PageHead, StatCard, fmt } from '../components/ui';
 import { SITE_URL } from '../config';
-import type { EndpointDoc } from '../types';
+import type { EndpointCategory, EndpointDoc } from '../types';
 import '../styles/docs.css';
 
 type Tab = 'test' | 'curl' | 'nodejs' | 'python';
@@ -111,25 +111,44 @@ export default function Docs() {
   const [openCat, setOpenCat] = useState<string | null>(null);
 
   const total = categories.reduce((n, c) => n + c.endpoints.length, 0);
-  const shown = useMemo(() => {
-    const s = q.trim().toLowerCase();
+  const terms = useMemo(() => q.toLowerCase().split(/\s+/).filter(Boolean), [q]);
+  const searching = terms.length > 0;
+  // Semua kata harus cocok (urutan bebas) pada method, path, deskripsi, nama parameter, atau nama kategori.
+  // Jika nama kategori yang cocok, seluruh endpoint di kategori itu ditampilkan.
+  const shown = useMemo<EndpointCategory[]>(() => {
+    if (!terms.length) return categories;
     return categories
-      .map((c) => ({ ...c, endpoints: c.endpoints.filter((e) => !s || `${e.path} ${e.description}`.toLowerCase().includes(s)) }))
+      .map((c) => {
+        const cat = c.name.toLowerCase();
+        const catHit = terms.every((t) => cat.includes(t));
+        if (catHit) return c;
+        const hits = c.endpoints.filter((e) => {
+          const hay = `${e.method} ${e.path} ${e.description} ${e.params.map((p) => p.name).join(' ')} ${cat}`.toLowerCase();
+          return terms.every((t) => hay.includes(t));
+        });
+        return { ...c, endpoints: hits };
+      })
       .filter((c) => c.endpoints.length > 0);
-  }, [q, categories]);
+  }, [terms, categories]);
+  const found = shown.reduce((n, c) => n + c.endpoints.length, 0);
 
   return (
-    <section className="container section">
+    <section className="container section docs-page">
       <PageHead eyebrow="Overview" title="Docs" desc="Daftar endpoint dan cara memanggilnya dengan API key" />
-      <div className="grid-2">
+      <div className="grid-2 docs-stats">
         <StatCard icon={<BookOpen size={16} />} label="Total Endpoints" value={fmt(total)} sub={`${categories.length} kategori`} />
         <StatCard icon={<Activity size={16} />} label="Total Request" value={fmt(data?.totalRequests)} sub="Seluruh request API" />
         <StatCard icon={<CheckCircle size={16} />} label="Success Rate" value={data?.successRate == null ? '—' : `${data.successRate}%`} sub="Tingkat keberhasilan" />
         <StatCard icon={<Layers size={16} />} label="Kategori" value={fmt(categories.length)} sub="Kelompok endpoint" />
       </div>
-      <input className="dx-search" type="search" placeholder="Search endpoints..." value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="dx-searchbar" role="search">
+        <Search size={15} aria-hidden="true" />
+        <input type="text" inputMode="search" enterKeyHint="search" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label="Search endpoints" placeholder="Search endpoints..." value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />
+        {q && <button type="button" className="dx-clear" aria-label="Hapus pencarian" onClick={() => setQ('')}><X size={14} /></button>}
+      </div>
+      {searching && !docs.loading && <p className="dx-count muted" aria-live="polite">{found > 0 ? `${fmt(found)} endpoint ditemukan` : 'Tidak ada endpoint yang cocok'}</p>}
       {shown.map((c) => {
-        const expanded = openCat === c.id || q.trim() !== '';
+        const expanded = openCat === c.id || searching;
         return (
           <div className="dx-cat" key={c.id}>
             <button className="dx-cat-head" aria-expanded={expanded} onClick={() => setOpenCat(openCat === c.id ? null : c.id)}>
@@ -141,7 +160,14 @@ export default function Docs() {
       })}
       {docs.loading && <Loading />}
       {docs.error && <ErrorState message={docs.error.message} onRetry={docs.retry} />}
-      {!docs.loading && !docs.error && shown.length === 0 && <p className="muted center">Endpoint tidak ditemukan</p>}
+      {!docs.loading && !docs.error && shown.length === 0 && (
+        <div className="state">
+          <Search size={26} />
+          <h3>Endpoint tidak ditemukan</h3>
+          <p>{searching ? `Tidak ada hasil untuk "${q.trim()}"` : 'Belum ada endpoint'}</p>
+          {searching && <button className="btn btn-line btn-sm" onClick={() => setQ('')}>Hapus pencarian</button>}
+        </div>
+      )}
     </section>
   );
 }

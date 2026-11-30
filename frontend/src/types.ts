@@ -140,3 +140,27 @@ export interface CustomEndpointTestResult {
   logs: string[];
   detected: CustomEndpointParam[];
 }
+
+// ---- Dashboard admin (khusus Owner) ----
+export interface AdminOverview {
+  users: { total: number; verified: number; banned: number; newToday: number; last7: number; activePaid: number; byPlan: Record<string, number> };
+  finance: {
+    total: number; today: number; last7: number; last30: number; fees: number; paidOrders: number; avgOrder: number;
+    pendingOrders: number; pendingAmount: number; expiredOrders: number; byPlan: { plan: string; revenue: number; orders: number }[];
+  };
+  usage: { requestsToday: number; requestsTotal: number; errorsTotal: number; successRate: number | null; activeKeys: number; feedback: number };
+  series: { day: string; revenue: number; orders: number; signups: number }[];
+}
+export interface AdminUser {
+  id: string; email: string; name: string; role: 'user' | 'admin'; plan: string; planName: string; planExpiresAt: string | null;
+  emailVerified: boolean; google: boolean; banned: boolean; createdAt: string; avatar: string | null;
+  totalRequests: number; todayRequests: number; activeKeys: number; spent: number;
+}
+export interface AdminUsersPayload { total: number; page: number; pageSize: number; items: AdminUser[]; plans: { id: string; name: string }[] }
+export interface AdminOrder {
+  id: string; email: string; name: string; plan: string; period: string; amount: number; fee: number; total: number;
+  status: OrderStatus; createdAt: string; paidAt: string | null;
+}
+export interface AdminOrdersPayload { total: number; page: number; pageSize: number; items: AdminOrder[] }
+export interface AdminFeedback { id: number; userId: string; email: string; name: string; message: string; rating: number | null; at: string }
+export interface OtpRequestResult { token: string; expiresInSec: number; resendInSec: number }

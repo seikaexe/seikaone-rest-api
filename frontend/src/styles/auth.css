@@ -45,3 +45,13 @@
   .au-mobile-brand { display: none; }
   .au-main { padding: 28px 28px 22px; align-self: center; }
 }
+
+/* Langkah verifikasi OTP (Daftar) */
+.au-otp-info { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); font-size: 11.5px; line-height: 1.5; color: #3b322c; }
+.au-otp-info svg { flex: none; margin-top: 2px; color: var(--ok); }
+.au-otp-info strong { word-break: break-all; }
+.au-form .au-code { text-align: center; font-family: var(--mono); font-size: 22px; font-weight: 800; letter-spacing: .5em; padding: 10px 8px 10px 16px; }
+.au-otp-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+.au-linkbtn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 2px; border: 0; background: none; font-size: 11.5px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.au-linkbtn:disabled { color: var(--muted); text-decoration: none; cursor: not-allowed; }
+@supports (-webkit-touch-callout: none) { .au-form .au-code { font-size: 22px !important; } }

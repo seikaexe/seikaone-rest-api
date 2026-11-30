@@ -25,6 +25,9 @@ export interface User {
   googleId?: string;
   avatar?: string | null;
   avatarCustom?: boolean;
+  /** Diblokir admin: tidak bisa login maupun memakai API key. */
+  banned?: boolean;
+  bannedAt?: string;
 }
 
 export interface ApiKeyRecord {

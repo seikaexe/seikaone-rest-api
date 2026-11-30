@@ -13,6 +13,13 @@ export const registerSchema = z.object({
   name: z.string().trim().max(40).optional(),
 }).strict();
 
+// Pendaftaran dengan verifikasi OTP: `otpToken` + `code` dari POST /auth/register/otp.
+export const registerOtpSchema = registerSchema.extend({
+  otpToken: z.string().max(200).optional(),
+  code: z.string().trim().max(10).optional(),
+}).strict();
+export const otpRequestSchema = z.object({ email: z.string().trim().toLowerCase().email('Email tidak valid').max(120) }).strict();
+
 export const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email().max(120),
   password: z.string().min(1).max(128),
@@ -59,17 +66,27 @@ function applyAdmin<T extends User | null>(u: T): T {
   return u;
 }
 
+export const assertNotBanned = (u: User) => {
+  if (u.banned) throw new AppError(403, 'ACCOUNT_SUSPENDED', 'Akun ini dinonaktifkan oleh admin, hubungi admin bila ini keliru');
+};
+
 export const findById = (id: string): User | null => applyAdmin(getDb().users.find((u) => u.id === id) ?? null);
 export const findByEmail = (email: string): User | null => getDb().users.find((u) => u.email === email) ?? null;
 
-export async function register({ email, password, name }: { email: string; password: string; name?: string }): Promise<User> {
+// Pemeriksaan awal sebelum OTP dikirim, dipakai juga oleh register().
+export function assertRegistrable(email: string) {
+  if (isAdminEmail(email)) throw new AppError(403, 'ADMIN_GOOGLE_ONLY', 'Email ini khusus admin dan hanya bisa masuk lewat Google');
+  if (findByEmail(email)) throw new AppError(409, 'EMAIL_TAKEN', 'Email sudah terdaftar, silakan login');
+}
+
+export async function register({ email, password, name, emailVerified = false }: { email: string; password: string; name?: string; emailVerified?: boolean }): Promise<User> {
   if (isAdminEmail(email)) throw new AppError(403, 'ADMIN_GOOGLE_ONLY', 'Email ini khusus admin dan hanya bisa masuk lewat Google');
   if (findByEmail(email)) throw new AppError(409, 'EMAIL_TAKEN', 'Email sudah terdaftar');
   const passwordHash = await hashPassword(password);
   // Cek ulang setelah await: dua register bersamaan dengan email sama bisa lolos cek pertama.
   if (findByEmail(email)) throw new AppError(409, 'EMAIL_TAKEN', 'Email sudah terdaftar');
   const user: User = {
-    id: randomUUID(), email, name: name || defaultName(email), passwordHash, emailVerified: false,
+    id: randomUUID(), email, name: name || defaultName(email), passwordHash, emailVerified,
     role: 'user', plan: 'free', createdAt: new Date().toISOString(),
     usage: { total: 0, errors: 0, daily: {}, hourly: {} },
   };
@@ -88,6 +105,7 @@ export async function login({ email, password }: { email: string; password: stri
   if (!user || !user.passwordHash || !ok) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email atau password salah, jika akunmu dibuat lewat Google, pakai tombol Masuk dengan Google');
   }
+  assertNotBanned(user);
   return user;
 }
 
@@ -116,6 +134,7 @@ export function loginWithGoogle({ sub, email, name, picture }: GoogleProfile): U
     if (picture && !user.avatarCustom) user.avatar = picture;
   }
   applyAdmin(user);
+  assertNotBanned(user);
   save();
   return user;
 }

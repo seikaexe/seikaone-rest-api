@@ -8,6 +8,7 @@ import * as g from '../controllers/googleAuthController.ts';
 import * as pay from '../controllers/paymentController.ts';
 import * as ce from '../controllers/customEndpointController.ts';
 import * as site from '../controllers/siteController.ts';
+import * as adm from '../controllers/adminController.ts';
 import { scrapeEndpoints } from '../scrape/endpoints.ts';
 import { requireAdmin, requireApiKey, requireSession } from '../middleware/auth.ts';
 
@@ -40,6 +41,7 @@ api.post('/payments/webhook', express.urlencoded({ extended: false, limit: '50kb
 api.get('/auth/config', g.authConfig);
 api.get('/auth/google/start', authLimiter, g.start);
 api.get('/auth/google/callback', authLimiter, wrap(g.callback));
+api.post('/auth/register/otp', authLimiter, wrap(a.registerOtp));
 api.post('/auth/register', authLimiter, wrap(a.register));
 api.post('/auth/login', authLimiter, wrap(a.login));
 api.get('/auth/me', requireSession, a.me);
@@ -70,6 +72,12 @@ api.post('/feedback', requireSession, a.feedbackCreate);
 api.put('/admin/users/plan', requireSession, requireAdmin, a.adminSetPlan);
 api.put('/admin/plans/:id/prices', requireSession, requireAdmin, a.adminSetPlanPrices); // Owner: atur harga paket
 api.get('/admin/feedback', requireSession, requireAdmin, a.adminFeedback);
+api.get('/admin/overview', requireSession, requireAdmin, adm.overview);
+api.get('/admin/users', requireSession, requireAdmin, adm.users);
+api.patch('/admin/users/:id', requireSession, requireAdmin, adm.updateUser);
+api.delete('/admin/users/:id', requireSession, requireAdmin, adm.deleteUser);
+api.get('/admin/orders', requireSession, requireAdmin, adm.orders);
+api.get('/admin/feedback-list', requireSession, requireAdmin, adm.feedback);
 api.put('/admin/maintenance', requireSession, requireAdmin, site.updateMaintenance);
 api.put('/admin/information', requireSession, requireAdmin, site.updateInformation);
 

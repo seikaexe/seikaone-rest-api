@@ -8,7 +8,7 @@ import { beginAuth, clearCookieHeader, completeAuth, googleEnabled } from '../se
 const toLogin = (res: Response, code: string, base = env.frontendUrl) => res.redirect(302, `${base}/login?error=${encodeURIComponent(code)}`);
 
 // Publik: frontend memakai ini untuk tahu apakah tombol Google ditampilkan.
-export const authConfig = (_req: Request, res: Response) => res.json({ google: googleEnabled(), passwordLogin: true });
+export const authConfig = (_req: Request, res: Response) => res.json({ google: googleEnabled(), passwordLogin: true, registerOtp: env.otp.required });
 
 // GET /api/auth/google/start?return=https://seikaone.my.id  -> redirect ke Google.
 export function start(req: Request, res: Response) {

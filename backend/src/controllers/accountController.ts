@@ -6,6 +6,7 @@ import { getDb, save } from '../services/store.ts';
 import { AppError } from '../services/errors.ts';
 import { signToken } from '../services/auth.ts';
 import * as users from '../services/users.ts';
+import * as otp from '../services/otp.ts';
 import { createKey, listKeys, revokeKey, rotateKey, setCustomKey } from '../services/keys.ts';
 import { allPlans, quotaFor, setPlanPrices, EDITABLE_PERIODS, MIN_PRICE, MAX_PRICE } from '../services/plans.ts';
 import type { FeedbackItem, User } from '../types.ts';
@@ -19,8 +20,21 @@ const parse = <S extends z.ZodTypeAny>(schema: S, body: unknown): z.infer<S> => 
 };
 
 // ---- Auth ----
+// Langkah 1 pendaftaran: kirim kode OTP 6 digit ke email lewat Resend. Respons membawa token bertanda tangan untuk langkah 2.
+export const registerOtp = async (req: Request, res: Response) => {
+  const { email } = parse(users.otpRequestSchema, req.body);
+  if (!otp.otpRequired()) throw new AppError(400, 'OTP_DISABLED', 'Verifikasi OTP tidak diaktifkan');
+  users.assertRegistrable(email); // tolak email admin / sudah terdaftar sebelum mengirim email
+  res.json(await otp.sendRegisterOtp(email));
+};
+
+// Langkah 2: buat akun setelah kode OTP benar. Email yang lolos OTP ditandai terverifikasi.
 export const register = async (req: Request, res: Response) => {
-  const user = await users.register(parse(users.registerSchema, req.body));
+  const body = parse(users.registerOtpSchema, req.body);
+  const { otpToken, code, ...data } = body;
+  const required = otp.otpRequired();
+  if (required) otp.verifyRegisterOtp(data.email, otpToken, code);
+  const user = await users.register({ ...data, emailVerified: required });
   res.status(201).json({ token: signToken(user.id), user: users.publicUser(user) });
 };
 
@@ -108,7 +122,7 @@ const publicName = (u: User) => {
 };
 export const leaderboard = (_req: Request, res: Response) => {
   const rows = getDb().users
-    .filter((u) => (u.usage?.total ?? 0) > 0)
+    .filter((u) => (u.usage?.total ?? 0) > 0 && !u.banned)
     .sort((a, b) => b.usage.total - a.usage.total)
     .slice(0, 20)
     .map((u, i) => ({ rank: i + 1, name: publicName(u), plan: quotaFor(u).plan.name, owner: u.role === 'admin', requests: u.usage.total, avatar: u.avatar ?? null }));

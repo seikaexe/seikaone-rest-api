@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Activity, AlertCircle, BookOpen, Eye, EyeOff, KeyRound } from 'lucide-react';
+import { Activity, AlertCircle, ArrowLeft, BookOpen, Eye, EyeOff, KeyRound, MailCheck } from 'lucide-react';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -42,6 +42,12 @@ export default function Login() {
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Pendaftaran: langkah 1 = isi data, langkah 2 = masukkan kode OTP yang dikirim ke email (Resend).
+  const [otpOn, setOtpOn] = useState(true);
+  const [step, setStep] = useState<'form' | 'code'>('form');
+  const [otpToken, setOtpToken] = useState('');
+  const [code, setCode] = useState('');
+  const [cooldown, setCooldown] = useState(0);
   const oauthError = params.get('error');
   const from = (loc.state as { from?: string } | null)?.from ?? '/dashboard';
 
@@ -51,7 +57,7 @@ export default function Login() {
     const load = async (attempt: number): Promise<void> => {
       try {
         const cfg = await api.authConfig(ctrl.signal);
-        if (active && !ctrl.signal.aborted) setGoogle(cfg.google ? 'on' : 'off');
+        if (active && !ctrl.signal.aborted) { setGoogle(cfg.google ? 'on' : 'off'); setOtpOn(cfg.registerOtp !== false); }
       } catch (e) {
         if (!active || ctrl.signal.aborted) return; // dibatalkan saat unmount != server mati
         if (attempt < 2) {
@@ -67,14 +73,41 @@ export default function Login() {
     return () => { active = false; ctrl.abort(); };
   }, []);
 
+  // Hitung mundur tombol "Kirim ulang kode".
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [cooldown]);
+
   if (user) return <Navigate to={from} replace />;
+
+  const sendCode = async () => {
+    const r = await api.registerOtp(email.trim());
+    setOtpToken(r.token);
+    setCode('');
+    setCooldown(r.resendInSec);
+    setStep('code');
+  };
+
+  const resend = async () => {
+    setBusy(true);
+    setError('');
+    try { await sendCode(); toast('Kode baru dikirim ke email kamu', 'success'); }
+    catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
-      if (isRegister) await register(email.trim(), password, name.trim() || undefined);
+      if (isRegister && otpOn && step === 'form') {
+        await sendCode();
+        toast('Kode verifikasi dikirim ke email kamu', 'success');
+        return;
+      }
+      if (isRegister) await register(email.trim(), password, name.trim() || undefined, otpOn ? { token: otpToken, code: code.trim() } : undefined);
       else await login(email.trim(), password);
       toast(isRegister ? 'Akun dibuat' : 'Berhasil login', 'success');
       nav(from, { replace: true });
@@ -85,7 +118,8 @@ export default function Login() {
     }
   };
 
-  const switchMode = (m: 'login' | 'register') => { setError(''); setParams(m === 'register' ? { mode: 'register' } : {}); };
+  const switchMode = (m: 'login' | 'register') => { setError(''); setStep('form'); setCode(''); setParams(m === 'register' ? { mode: 'register' } : {}); };
+  const verifying = isRegister && otpOn && step === 'code';
   const googleNote = google === 'off' ? 'Login Google belum diaktifkan' : google === 'down' ? `Server tidak terjangkau${downWhy}, muat ulang halaman sebentar lagi` : '';
   const shownError = error || (oauthError ? (OAUTH_MESSAGES[oauthError] ?? `Login Google gagal (${oauthError})`) : '');
 
@@ -107,40 +141,60 @@ export default function Login() {
 
         <div className="au-main">
           <div className="au-mobile-brand"><Logo size={24} /> Seika One</div>
-          <h1>{isRegister ? 'Buat akun baru' : 'Selamat datang kembali'}</h1>
-          <p className="au-sub">{isRegister ? 'Daftar untuk mendapatkan API key' : 'Masuk untuk membuka dashboard'}</p>
+          <h1>{verifying ? 'Verifikasi email' : isRegister ? 'Buat akun baru' : 'Selamat datang kembali'}</h1>
+          <p className="au-sub">{verifying ? 'Masukkan kode 6 digit yang kami kirim' : isRegister ? 'Daftar untuk mendapatkan API key' : 'Masuk untuk membuka dashboard'}</p>
 
           <div className="au-tabs" role="tablist" aria-label="Masuk atau daftar">
             <button type="button" role="tab" className="au-tab" aria-selected={!isRegister} onClick={() => switchMode('login')}>Login</button>
             <button type="button" role="tab" className="au-tab" aria-selected={isRegister} onClick={() => switchMode('register')}>Daftar</button>
           </div>
 
-          <button type="button" className="btn btn-line au-google" disabled={google !== 'on'} onClick={() => { window.location.assign(api.googleStartUrl()); }}>
-            <GoogleIcon />
-            {google === 'loading' ? 'Memeriksa Google…' : 'Lanjutkan dengan Google'}
-          </button>
-          {googleNote && <p className="au-note">{googleNote}</p>}
+          {!verifying && (<>
+            <button type="button" className="btn btn-line au-google" disabled={google !== 'on'} onClick={() => { window.location.assign(api.googleStartUrl()); }}>
+              <GoogleIcon />
+              {google === 'loading' ? 'Memeriksa Google…' : 'Lanjutkan dengan Google'}
+            </button>
+            {googleNote && <p className="au-note">{googleNote}</p>}
 
-          <div className="au-or" role="separator">atau email</div>
+            <div className="au-or" role="separator">atau email</div>
+          </>)}
 
-          <form className="au-form" onSubmit={submit}>
-            {isRegister && (
-              <label>Nama <span className="au-hint">(opsional)</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="nickname" placeholder="Nama tampilan" />
+          {verifying ? (
+            <form className="au-form au-otp" onSubmit={submit}>
+              <div className="au-otp-info" role="status">
+                <MailCheck size={16} aria-hidden="true" />
+                <span>Kode dikirim ke <strong>{email.trim()}</strong>. Cek folder Inbox atau Spam, kode berlaku 10 menit.</span>
+              </div>
+              <label>Kode verifikasi
+                <input className="au-code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required autoFocus autoComplete="one-time-code" placeholder="••••••" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} />
               </label>
-            )}
-            <label>Email
-              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="nama@gmail.com" />
-            </label>
-            <label>Password
-              <span className="au-pass">
-                <input type={showPass ? 'text' : 'password'} required minLength={isRegister ? 8 : 1} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder={isRegister ? 'Minimal 8 karakter' : 'Password kamu'} />
-                <button type="button" className="au-eye" onClick={() => setShowPass((v) => !v)} aria-label={showPass ? 'Sembunyikan password' : 'Tampilkan password'}>{showPass ? <EyeOff size={14} /> : <Eye size={14} />}</button>
-              </span>
-            </label>
-            {shownError && <p className="au-error" role="alert"><AlertCircle size={13} /> <span>{shownError}</span></p>}
-            <button className="btn btn-dark au-submit" disabled={busy}>{busy ? 'Memproses…' : isRegister ? 'Buat akun' : 'Login'}</button>
-          </form>
+              {shownError && <p className="au-error" role="alert"><AlertCircle size={13} /> <span>{shownError}</span></p>}
+              <button className="btn btn-dark au-submit" disabled={busy || code.length !== 6}>{busy ? 'Memproses…' : 'Verifikasi & buat akun'}</button>
+              <div className="au-otp-actions">
+                <button type="button" className="au-linkbtn" onClick={() => { setStep('form'); setError(''); }}><ArrowLeft size={12} /> Ganti email</button>
+                <button type="button" className="au-linkbtn" disabled={busy || cooldown > 0} onClick={resend}>{cooldown > 0 ? `Kirim ulang (${cooldown}d)` : 'Kirim ulang kode'}</button>
+              </div>
+            </form>
+          ) : (
+            <form className="au-form" onSubmit={submit}>
+              {isRegister && (
+                <label>Nama <span className="au-hint">(opsional)</span>
+                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="nickname" placeholder="Nama tampilan" />
+                </label>
+              )}
+              <label>Email
+                <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="nama@gmail.com" />
+              </label>
+              <label>Password
+                <span className="au-pass">
+                  <input type={showPass ? 'text' : 'password'} required minLength={isRegister ? 8 : 1} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isRegister ? 'new-password' : 'current-password'} placeholder={isRegister ? 'Minimal 8 karakter' : 'Password kamu'} />
+                  <button type="button" className="au-eye" onClick={() => setShowPass((v) => !v)} aria-label={showPass ? 'Sembunyikan password' : 'Tampilkan password'}>{showPass ? <EyeOff size={14} /> : <Eye size={14} />}</button>
+                </span>
+              </label>
+              {shownError && <p className="au-error" role="alert"><AlertCircle size={13} /> <span>{shownError}</span></p>}
+              <button className="btn btn-dark au-submit" disabled={busy}>{busy ? 'Memproses…' : isRegister ? (otpOn ? 'Kirim kode verifikasi' : 'Buat akun') : 'Login'}</button>
+            </form>
+          )}
 
           <p className="au-foot">Dengan melanjutkan kamu menyetujui <Link to="/terms">Syarat</Link> dan <Link to="/privacy">Kebijakan Privasi</Link></p>
         </div>
