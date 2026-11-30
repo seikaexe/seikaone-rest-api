@@ -469,7 +469,9 @@ export function parseFlight(text: string): unknown[] {
     if (raw.startsWith("T")) {
       const comma = raw.indexOf(",");
       const len = parseInt(raw.slice(1, comma), 16);
-      value = raw.slice(comma + 1, comma + 1 + (Number.isFinite(len) ? len : undefined));
+      const start = comma + 1;
+      const chunkLength = Number.isFinite(len) && len >= 0 ? len : 0;
+      value = raw.slice(start, start + chunkLength);
     } else if (raw.startsWith("$")) {
       value = resolveRef(raw);
     } else {
@@ -898,7 +900,7 @@ export async function runTests(live = false): Promise<TestResult[]> {
   await check("parsePlatforms merges nav + logos", () => {
     const p = parsePlatforms(fixture);
     return p.length === 2 && p.find((x) => x.name === "TikTok")?.sub === "Video HD" &&
-      p.find((x) => x.name === "YouTube")?.logo?.endsWith("youtube-logo.svg");
+      Boolean(p.find((x) => x.name === "YouTube")?.logo?.endsWith("youtube-logo.svg"));
   });
 
   await check("parseFaq pairs Q/A by id", () => {
