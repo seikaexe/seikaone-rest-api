@@ -120,7 +120,7 @@ export type PeriodPrices = Partial<Record<string, number | null>>;
 
 export interface Settings {
   planPrices: Record<string, PeriodPrices>;
-  maintenance: { enabled: boolean; message: string; updatedAt: string | null };
+  maintenance: { enabled: boolean; message: string; updatedAt: string | null; eta?: string | null };
   information: { title: string; body: string; updatedAt: string | null };
 }
 

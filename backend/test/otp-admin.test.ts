@@ -1,6 +1,5 @@
 process.env.DATA_DIR = 'memory';
 process.env.ADMIN_EMAILS = 'boss@example.com';
-process.env.RESEND_API_KEY = 're_test_key';
 process.env.OTP_RESEND_COOLDOWN_SEC = '60';
 
 import test from 'node:test';
@@ -13,20 +12,18 @@ const keys = await import('../src/services/keys.ts');
 const { getDb } = await import('../src/services/store.ts');
 const { dayKey } = await import('../src/services/usage.ts');
 
-// Tangkap email yang dikirim ke Resend, ambil kode OTP dari isinya.
-const sent: Array<{ to: string; text: string; from: string }> = [];
-globalThis.fetch = (async (url: string, init: { body: string }) => {
-  assert.equal(url, 'https://api.resend.com/emails');
-  const b = JSON.parse(init.body);
-  sent.push({ to: b.to[0], text: b.text, from: b.from });
-  return new Response('{"id":"x"}', { status: 200 });
-}) as unknown as typeof fetch;
+// Ganti transport SMTP dengan penangkap: ambil kode OTP dari isi email tanpa koneksi jaringan.
+const mailer = await import('../src/services/mailer.ts');
+const sent: Array<{ to: string; text: string; from: string; html: string }> = [];
+mailer.setMailTransport({ sendMail: async (m: { to: string; text: string; from: string; html: string }) => { sent.push({ to: m.to, text: m.text, from: m.from, html: m.html }); return {}; } } as never);
 const lastCode = () => /: (\d{6})/.exec(sent[sent.length - 1]!.text)![1]!;
 
-test('OTP: kirim lewat Resend, verifikasi benar, kode salah ditolak', async () => {
+test('OTP: kirim lewat SMTP backend, verifikasi benar, kode salah ditolak', async () => {
   const r = await otp.sendRegisterOtp('baru@example.com');
   assert.equal(sent.length, 1);
   assert.equal(sent[0]!.to, 'baru@example.com');
+  assert.match(sent[0]!.from, /noreply@/);
+  assert.match(sent[0]!.html, /Seika One/);
   assert.match(lastCode(), /^\d{6}$/);
   assert.ok(r.token.split('.').length === 3);
   assert.throws(() => otp.verifyRegisterOtp('baru@example.com', r.token, '000000' === lastCode() ? '111111' : '000000'), { code: 'OTP_INVALID' });
@@ -119,4 +116,34 @@ test('admin: filter member, ubah paket + masa aktif, blokir, hapus', async () =>
   assert.equal(users.findById(u.id), null);
   assert.equal(getDb().keys.some((k) => k.userId === u.id), false);
   assert.throws(() => admin.deleteUser(owner, u.id), { code: 'NOT_FOUND' });
+});
+
+test('feedback: tersimpan, id tidak bentrok setelah hapus, tampil di admin dan bisa dihapus', async () => {
+  const accountCtl = await import('../src/controllers/accountController.ts');
+  const adminCtl = await import('../src/controllers/adminController.ts');
+  const u = await users.register({ email: 'fb@example.com', password: 'rahasia123', emailVerified: true });
+  const call = (fn: (req: never, res: never) => unknown, req: Record<string, unknown>) => {
+    let out: { status: number; body: any } = { status: 200, body: null };
+    const res = { status(c: number) { out.status = c; return this; }, json(b: unknown) { out.body = b; return this; } };
+    return Promise.resolve(fn(req as never, res as never)).then(() => out);
+  };
+  const base = { user: u, body: { message: 'Halaman ini keren sekali', rating: 5 } };
+  const a = await call(accountCtl.feedbackCreate, base);
+  assert.equal(a.status, 201);
+  const b = await call(accountCtl.feedbackCreate, { ...base, body: { message: 'Pesan kedua untuk tes' } });
+  assert.notEqual(a.body.feedback.id, b.body.feedback.id);
+  const list = await call(adminCtl.feedback, {});
+  assert.ok(list.body.feedback.some((f: { message: string; email: string }) => f.message === 'Halaman ini keren sekali' && f.email === 'fb@example.com'));
+  await call(accountCtl.adminFeedbackDelete, { params: { id: String(a.body.feedback.id) } });
+  const c = await call(accountCtl.feedbackCreate, { ...base, body: { message: 'Pesan ketiga untuk tes' } });
+  assert.notEqual(c.body.feedback.id, b.body.feedback.id); // id tidak dipakai ulang
+  await assert.rejects(async () => accountCtl.adminFeedbackDelete({ params: { id: '99999' } } as never, {} as never), { code: 'NOT_FOUND' });
+});
+
+test('mailer: tolak penerima ditandai 400, gangguan SMTP ditandai 503 tanpa menyalahkan alamat user', async () => {
+  const mailer2 = await import('../src/services/mailer.ts');
+  mailer2.setMailTransport({ sendMail: async () => { throw Object.assign(new Error('550 no such user'), { responseCode: 550 }); } } as never);
+  await assert.rejects(() => mailer2.sendMail({ to: 'x@example.com', subject: 's', html: 'h', text: 't' }), { code: 'MAIL_RECIPIENT_REJECTED' });
+  mailer2.setMailTransport({ sendMail: async () => { throw Object.assign(new Error('Invalid login'), { code: 'EAUTH' }); } } as never);
+  await assert.rejects(() => mailer2.sendMail({ to: 'x@example.com', subject: 's', html: 'h', text: 't' }), { code: 'MAIL_UNAVAILABLE' });
 });

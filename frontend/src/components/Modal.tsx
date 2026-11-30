@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ModalProps {
   open: boolean;
@@ -36,9 +37,12 @@ export function Modal({ open, onClose, label, children, closeOnBackdrop = true, 
   }, [open]); // hanya saat dibuka/ditutup
 
   if (!open) return null;
-  return (
+  // Dirender lewat portal ke <body>: popup tidak lagi terjebak di dalam kartu/animasi halaman (elemen ber-transform membuat
+  // position:fixed menempel ke kartu itu, bukan ke layar), jadi selalu tepat di tengah layar dan bisa di-scroll.
+  return createPortal(
     <div className="modal-back" onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && onClose()}>
       <div className={`modal glass${wide ? ' modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={label} ref={ref} tabIndex={-1}>{children}</div>
-    </div>
+    </div>,
+    document.body,
   );
 }

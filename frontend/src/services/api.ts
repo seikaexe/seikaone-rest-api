@@ -116,7 +116,7 @@ export const api = {
   docs: (s?: AbortSignal) => request<DocsPayload>('/docs', {}, s),
   leaderboard: (s?: AbortSignal) => request<{ leaderboard: LeaderRow[] }>('/leaderboard', {}, s),
   site: (s?: AbortSignal) => request<SiteSettings>('/site', {}, s),
-  setMaintenance: (enabled: boolean, message: string) => post<{ maintenance: SiteSettings['maintenance'] }>('/admin/maintenance', { enabled, message }, 'PUT'),
+  setMaintenance: (enabled: boolean, message: string, eta?: string | null) => post<{ maintenance: SiteSettings['maintenance'] }>('/admin/maintenance', { enabled, message, eta: eta ?? null }, 'PUT'),
   setInformation: (title: string, body: string) => post<{ information: SiteSettings['information'] }>('/admin/information', { title, body }, 'PUT'),
   // konfigurasi dan login Google OAuth
   authConfig: (s?: AbortSignal) => request<{ google: boolean; passwordLogin: boolean; registerOtp?: boolean }>('/auth/config', {}, s),
@@ -158,9 +158,10 @@ export const api = {
     return request<AdminOrdersPayload>(`/admin/orders${qs ? `?${qs}` : ''}`, {}, s);
   },
   adminFeedback: (s?: AbortSignal) => request<{ feedback: AdminFeedback[] }>('/admin/feedback-list', {}, s),
+  adminDeleteFeedback: (id: number) => request<{ id: number }>(`/admin/feedback/${id}`, { method: 'DELETE' }),
   // feedback
   feedback: (s?: AbortSignal) => request<{ feedback: FeedbackItem[] }>('/feedback', {}, s),
-  sendFeedback: (message: string, rating?: number) => post<{ feedback: FeedbackItem; emailSent: boolean }>('/feedback', { message, ...(rating ? { rating } : {}) }),
+  sendFeedback: (message: string, rating?: number) => post<{ feedback: FeedbackItem }>('/feedback', { message, ...(rating ? { rating } : {}) }),
   // endpoint kustom (khusus Owner)
   customEndpoints: (s?: AbortSignal) => request<{ endpoints: CustomEndpoint[]; categories: CustomCategory[] }>('/admin/custom-endpoints', {}, s),
   createCustomEndpoint: (b: Partial<CustomEndpoint>) => post<{ endpoint: CustomEndpoint }>('/admin/custom-endpoints', b),

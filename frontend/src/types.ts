@@ -4,7 +4,7 @@ export interface EndpointParam { name: string; in: 'body' | 'query'; required?: 
 export interface EndpointDoc { method: 'GET' | 'POST'; path: string; description: string; params: EndpointParam[]; sample: unknown }
 export interface EndpointCategory { id: string; name: string; endpoints: EndpointDoc[] }
 export interface DocsPayload { docs: DocSection[]; faq: FaqItem[]; categories: EndpointCategory[] }
-export interface MaintenanceState { enabled: boolean; message: string; updatedAt: string | null }
+export interface MaintenanceState { enabled: boolean; message: string; updatedAt: string | null; eta?: string | null }
 export interface InformationState { title: string; body: string; updatedAt: string | null }
 export interface SiteSettings { maintenance: MaintenanceState; information: InformationState }
 export interface ChangelogEntry { version: string; date: string; items: string[] }

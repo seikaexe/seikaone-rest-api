@@ -189,10 +189,13 @@ textarea { resize: vertical; }
 .secret { display: block; padding: 10px; background: var(--ink); color: #a6e3a1; border-radius: 8px; margin: 10px 0; word-break: break-all; font-size: 12px; }
 
 /* Modal + toast */
-/* Modal bisa di-scroll (form panjang + keyboard HP). flex + margin:auto = tengah bila muat, mulai dari atas bila tidak. */
-.modal-back { position: fixed; inset: 0; z-index: 60; background: rgba(22, 17, 15, .45); display: flex; padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
-@supports (height: 100dvh) { .modal-back { height: 100dvh; } }
-.modal { width: 100%; max-width: 420px; margin: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 10px; outline: none; }
+/* Modal: tepat di tengah layar (portal ke body). Bila isinya lebih tinggi dari layar, kartu itu sendiri yang di-scroll. */
+.modal-back { position: fixed; inset: 0; z-index: 60; background: rgba(22, 17, 15, .5); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 16px; overflow: hidden; overscroll-behavior: contain; animation: modal-fade .18s ease both; }
+.modal { width: 100%; max-width: 420px; max-height: calc(100vh - 32px); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; display: grid; gap: 12px; align-content: start; outline: none; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-shadow: 0 24px 70px rgba(22, 17, 15, .28); animation: modal-pop .22s cubic-bezier(.22, 1, .36, 1) both; }
+@supports (height: 100dvh) { .modal { max-height: calc(100dvh - 32px); } }
+@keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .modal-back, .modal { animation: none; } }
 .modal-wide { max-width: 640px; }
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 .toasts { position: fixed; z-index: 70; left: 12px; right: 12px; bottom: 12px; display: grid; gap: 6px; pointer-events: none; }
@@ -212,7 +215,7 @@ textarea { resize: vertical; }
   input, textarea, select { font-size: 16px !important; }
 }
 @media (pointer: coarse) {
-  .modal-back { padding: 8px; }
+  .modal-back { padding: 12px; }
 }
 
 @media (max-width: 420px) {
@@ -307,8 +310,27 @@ textarea { resize: vertical; }
 .lb-plan.paid { color:#fff; background:#ee4444; box-shadow:0 2px 8px rgba(238,68,68,.25); }
 .lb-plan.free { color:#fff; background:#ee4444; border-color:transparent; box-shadow:0 2px 8px rgba(238,68,68,.25); }
 @media(max-width:600px) { .maintenance-panel { padding:24px 18px; } .maintenance-tasks { grid-template-columns:1fr; } .maintenance-tasks span { justify-content:flex-start; padding:9px 12px; } .site-notice-inner { padding: 12px 14px; } }
-@media(prefers-reduced-motion:reduce) { .maintenance-cog,.maintenance-wrench,.maintenance-hammer,.maintenance-status i,.maintenance-progress span { animation:none; } }
+.maintenance-cog-small { left:calc(50% + 34px); top:calc(50% - 56px); color:#c9a566; animation-direction:reverse; animation-duration:7s; }
+.maintenance-driver-wrap { position:absolute; left:calc(50% + 40px); top:calc(50% + 22px); display:block; transform-origin:30% 70%; animation:maintenance-twist 2.6s ease-in-out infinite; }
+.maintenance-screwdriver { display:block; }
+.maintenance-spark { position:absolute; width:5px; height:5px; border-radius:50%; background:#e4bd76; opacity:0; animation:maintenance-spark 2.4s ease-out infinite; }
+.maintenance-spark-a { left:42%; top:56%; }
+.maintenance-spark-b { left:58%; top:40%; animation-delay:.8s; }
+.maintenance-spark-c { left:50%; top:62%; animation-delay:1.6s; }
+.maintenance-eta { display:inline-grid; gap:2px; margin:0 auto 18px; padding:10px 20px; border:1px solid #f0dfb9; border-radius:14px; background:#fff8e8; }
+.maintenance-eta span { font-size:9px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#8a6414; }
+.maintenance-eta strong { font-size:22px; font-variant-numeric:tabular-nums; letter-spacing:.02em; }
+.maintenance-progress { position:relative; }
+.maintenance-tasks span { animation:maintenance-step 4.8s ease-in-out infinite; }
+.maintenance-panel small.maintenance-live { display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:6px; }
+.maintenance-live svg { animation:maintenance-spin 3s linear infinite; }
+@keyframes maintenance-twist { 0%,100% { transform:rotate(-14deg); } 50% { transform:rotate(14deg) translateY(-3px); } }
+@keyframes maintenance-spark { 0% { opacity:0; transform:translate(0,0) scale(.4); } 20% { opacity:1; } 100% { opacity:0; transform:translate(14px,-22px) scale(1.2); } }
+@keyframes maintenance-step { 0%,100% { border-color:#eee6da; background:transparent; color:#65594d; } 20%,40% { border-color:#e4bd76; background:#fff8e8; color:#17120f; } }
+@media(prefers-reduced-motion:reduce) { .maintenance-cog-small,.maintenance-driver-wrap,.maintenance-spark,.maintenance-tasks span,.maintenance-live svg { animation:none; } .maintenance-cog,.maintenance-wrench,.maintenance-hammer,.maintenance-status i,.maintenance-progress span { animation:none; } }
 
 .dashboard-page table th:nth-child(3), .dashboard-page table td:nth-child(3), .dashboard-page table th:nth-child(4), .dashboard-page table td:nth-child(4) { text-align:center; }
 
 .leaderboard-page table th:last-child, .leaderboard-page table td:last-child { text-align:center; }
+.fb-count { display: flex; justify-content: space-between; gap: 8px; margin-top: -4px; }
+.fb-send { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }

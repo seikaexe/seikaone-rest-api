@@ -24,7 +24,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 const defaultSettings = (): Settings => ({
   planPrices: {},
-  maintenance: { enabled: false, message: '', updatedAt: null },
+  maintenance: { enabled: false, message: '', updatedAt: null, eta: null },
   information: { title: '', body: '', updatedAt: null },
 });
 const fresh = (): Db => ({

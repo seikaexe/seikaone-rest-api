@@ -34,9 +34,9 @@ export async function sendRegisterOtp(email: string): Promise<{ token: string; e
   const nonce = randomBytes(9).toString('base64url');
   const code = codeOf(email, exp, nonce);
   if (!mailConfigured()) {
-    // Lokal tanpa Resend: tampilkan kode di log server agar alur tetap bisa dicoba. Produksi wajib mengisi RESEND_API_KEY.
+    // Lokal tanpa SMTP: tampilkan kode di log server agar alur tetap bisa dicoba. Produksi wajib mengisi SMTP_HOST, SMTP_USER, SMTP_PASS.
     if (env.nodeEnv === 'production') throw new AppError(503, 'MAIL_NOT_CONFIGURED', 'Pengiriman email belum diaktifkan oleh pemilik situs');
-    console.warn(`[otp] RESEND_API_KEY kosong, kode untuk ${email}: ${code}`);
+    console.warn(`[otp] SMTP belum diisi, kode untuk ${email}: ${code}`);
   } else {
     await sendMail({ to: email, ...otpMail(code, env.otp.ttlMinutes) });
   }

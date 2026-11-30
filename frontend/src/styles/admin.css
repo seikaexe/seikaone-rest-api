@@ -66,3 +66,5 @@
   .ad-member-card > .lb-avatar { flex: 0 0 34px; }
   .ad-member-open { display: none; }
 }
+
+.ad-fb-actions { display: flex; justify-content: flex-end; margin-top: 10px; }

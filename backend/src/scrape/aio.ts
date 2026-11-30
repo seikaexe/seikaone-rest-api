@@ -829,7 +829,7 @@ export function safeFilename(title: string, platform: string, max = 60): string 
     .trim()
     .slice(0, max)
     .replace(/[_\s]+$/, "");
-  return `omdown.site_${platform || "Media"}_${clean}`;
+  return `SeikaOne_${platform || "Media"}_${clean}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -950,7 +950,7 @@ export async function runTests(live = false): Promise<TestResult[]> {
   });
 
   await check("safeFilename strips illegal chars", () => {
-    return safeFilename('a/b:c*?"<>|', "TikTok") === "omdown.site_TikTok_a_b_c";
+    return safeFilename('a/b:c*?"<>|', "TikTok") === "SeikaOne_TikTok_a_b_c";
   });
 
   if (live) {

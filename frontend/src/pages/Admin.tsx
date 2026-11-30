@@ -273,20 +273,33 @@ function Finance({ overview }: { overview: AdminOverview }) {
 }
 
 function FeedbackList() {
+  const toast = useToast();
   const { data, error, loading, retry } = useFetch((s) => api.adminFeedback(s), [], { refreshMs: 10000 });
-  if (loading) return <Loading />;
-  if (error) return <ErrorState message={error.message} onRetry={retry} />;
-  if (!data || data.feedback.length === 0) return <EmptyState title="Belum ada feedback" />;
+  const [removing, setRemoving] = useState<number | null>(null);
+  if (loading && !data) return <Loading />;
+  if (error && !data) return <ErrorState message={error.message} onRetry={retry} />;
+  if (!data || data.feedback.length === 0) return <EmptyState title="Belum ada feedback" hint="Pesan dari halaman Feedback akan muncul di sini" />;
+  const remove = async (id: number) => {
+    if (!window.confirm('Hapus feedback ini?')) return;
+    setRemoving(id);
+    try { await api.adminDeleteFeedback(id); toast('Feedback dihapus', 'success'); retry(); }
+    catch (e) { toast((e as Error).message, 'error'); }
+    finally { setRemoving(null); }
+  };
   return (
-    <div className="ad-feedback">
-      {data.feedback.map((f) => (
-        <article className="card" key={f.id}>
-          <div className="block-head"><strong>{f.name}</strong><span className="muted small">{fmtDate(f.at)}</span></div>
-          <div className="muted small ad-mono">{f.email}{f.rating ? ` · ${'★'.repeat(f.rating)}` : ''}</div>
-          <p className="info-body">{f.message}</p>
-        </article>
-      ))}
-    </div>
+    <>
+      <p className="muted small ad-total">{fmt(data.feedback.length)} feedback · diperbarui otomatis</p>
+      <div className="ad-feedback">
+        {data.feedback.map((f) => (
+          <article className="card" key={f.id}>
+            <div className="block-head"><strong>{f.name}</strong><span className="muted small">{fmtDate(f.at)}</span></div>
+            <div className="muted small ad-mono">{f.email}{f.rating ? ` · ${'★'.repeat(f.rating)}${'☆'.repeat(5 - f.rating)}` : ''}</div>
+            <p className="info-body">{f.message}</p>
+            <div className="ad-fb-actions"><button className="btn btn-line btn-sm" disabled={removing === f.id} onClick={() => void remove(f.id)}><Trash2 size={13} /> Hapus</button></div>
+          </article>
+        ))}
+      </div>
+    </>
   );
 }
 

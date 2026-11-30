@@ -78,6 +78,7 @@ api.patch('/admin/users/:id', requireSession, requireAdmin, adm.updateUser);
 api.delete('/admin/users/:id', requireSession, requireAdmin, adm.deleteUser);
 api.get('/admin/orders', requireSession, requireAdmin, adm.orders);
 api.get('/admin/feedback-list', requireSession, requireAdmin, adm.feedback);
+api.delete('/admin/feedback/:id', requireSession, requireAdmin, a.adminFeedbackDelete);
 api.put('/admin/maintenance', requireSession, requireAdmin, site.updateMaintenance);
 api.put('/admin/information', requireSession, requireAdmin, site.updateInformation);
 

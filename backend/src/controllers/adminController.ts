@@ -33,5 +33,5 @@ export const orders = (req: Request, res: Response) =>
 
 export const feedback = (_req: Request, res: Response) => {
   const names = new Map(getDb().users.map((u) => [u.id, u.email]));
-  res.json({ feedback: [...getDb().feedback].reverse().slice(0, 50).map((f) => ({ ...f, email: names.get(f.userId) ?? '-' })) });
+  res.json({ feedback: [...getDb().feedback].reverse().slice(0, 300).map((f) => ({ ...f, email: names.get(f.userId) ?? '-' })) });
 };

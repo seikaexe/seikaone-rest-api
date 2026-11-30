@@ -61,15 +61,24 @@ export const env = {
   dayResetOffsetMinutes: num(process.env.DAY_RESET_OFFSET_MINUTES, 420),
   // Kontak untuk pembelian paket (WhatsApp/Telegram/email). Kosong = tombol beli tidak ditampilkan.
   buyContactUrl: process.env.BUY_CONTACT_URL || '',
-  resendApiKey: clean(process.env.RESEND_API_KEY),
+  // Email keluar lewat SMTP langsung dari backend (tanpa API pihak ketiga). Isi SMTP_HOST, SMTP_USER, SMTP_PASS dari penyedia email/hosting kamu.
+  smtp: {
+    host: clean(process.env.SMTP_HOST),
+    port: num(process.env.SMTP_PORT, 465),
+    // true = TLS langsung (port 465). false = STARTTLS (port 587). Kosong: otomatis true bila port 465.
+    secure: bool(process.env.SMTP_SECURE, num(process.env.SMTP_PORT, 465) === 465),
+    user: clean(process.env.SMTP_USER),
+    pass: clean(process.env.SMTP_PASS),
+    // Alamat pengirim "noreply" yang tampil di inbox user.
+    from: clean(process.env.SMTP_FROM) || 'Seika One <noreply@seikaone.my.id>',
+    timeoutMs: num(process.env.SMTP_TIMEOUT_MS, 15_000),
+  },
+  // Tujuan notifikasi feedback baru ke email pengelola (opsional; feedback selalu masuk dashboard admin).
   feedbackEmail: clean(process.env.FEEDBACK_EMAIL) || list(process.env.ADMIN_EMAILS || 'seikageen@gmail.com')[0] || '',
-  feedbackFromEmail: clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <noreply@seikaone.my.id>',
-  // Pendaftaran akun wajib verifikasi kode OTP yang dikirim ke email lewat Resend (matikan hanya untuk tes: REGISTER_OTP=off).
+  // Pendaftaran akun wajib verifikasi kode OTP yang dikirim backend ke email user (matikan hanya untuk tes: REGISTER_OTP=off).
   otp: {
     required: bool(process.env.REGISTER_OTP, true),
     ttlMinutes: num(process.env.OTP_TTL_MINUTES, 10),
-    // Pengirim khusus OTP; kosong = sama dengan FEEDBACK_FROM_EMAIL. Domain pengirim harus sudah diverifikasi di resend.com.
-    fromEmail: clean(process.env.OTP_FROM_EMAIL) || clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <noreply@seikaone.my.id>',
     resendCooldownSec: num(process.env.OTP_RESEND_COOLDOWN_SEC, 60),
     maxAttempts: num(process.env.OTP_MAX_ATTEMPTS, 5),
   },

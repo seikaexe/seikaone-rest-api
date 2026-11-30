@@ -8,48 +8,9 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
 import { VerifiedBadge } from '../components/icons';
+import { AvatarCropper } from '../components/AvatarCropper';
 import { PageHead, fmt, fmtDate } from '../components/ui';
 import '../styles/profile.css';
-
-const AVATAR_SIZE = 256;
-const AVATAR_MAX_CHARS = 200_000; // batas server: ~150 KB setelah decode
-
-// Foto dari kamera/album bisa berukuran besar: di-crop persegi dan dikecilkan di browser sebelum diunggah.
-async function toAvatarDataUrl(file: File, zoom = 1, offsetX = 0, offsetY = 0): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('File yang dipilih bukan gambar');
-  if (file.size > 20 * 1024 * 1024) throw new Error('Foto terlalu besar (maks 20 MB)');
-  const src = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Foto tidak bisa dibaca, coba format JPG, PNG, atau WebP'));
-      el.src = src;
-    });
-    const baseSide = Math.min(img.naturalWidth, img.naturalHeight);
-    if (!baseSide) throw new Error('Foto tidak valid');
-    const side = baseSide / Math.max(1, Math.min(3, zoom));
-    const maxX = (img.naturalWidth - side) / 2;
-    const maxY = (img.naturalHeight - side) / 2;
-    const centerX = img.naturalWidth / 2 + maxX * Math.max(-1, Math.min(1, offsetX / 100));
-    const centerY = img.naturalHeight / 2 + maxY * Math.max(-1, Math.min(1, offsetY / 100));
-    const canvas = document.createElement('canvas');
-    canvas.width = AVATAR_SIZE;
-    canvas.height = AVATAR_SIZE;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Browser tidak mendukung pemrosesan foto');
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
-    ctx.drawImage(img, centerX - side / 2, centerY - side / 2, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
-    for (const q of [0.85, 0.7, 0.5]) {
-      const url = canvas.toDataURL('image/jpeg', q);
-      if (url.length <= AVATAR_MAX_CHARS) return url;
-    }
-    throw new Error('Foto terlalu besar setelah dikompres');
-  } finally {
-    URL.revokeObjectURL(src);
-  }
-}
 
 const CUSTOM_KEY_RE = /^[A-Za-z0-9_.-]{16,100}$/;
 // Key lengkap yang terakhir dibuat di perangkat ini (server hanya menyimpan hash). Dipakai agar key tetap terlihat setelah halaman dimuat ulang.
@@ -75,10 +36,6 @@ export default function Profile() {
   const [custom, setCustom] = useState('');
   const [sheet, setSheet] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
-  const [cropUrl, setCropUrl] = useState<string | null>(null);
-  const [cropZoom, setCropZoom] = useState(1);
-  const [cropX, setCropX] = useState(0);
-  const [cropY, setCropY] = useState(0);
   const cameraRef = useRef<HTMLInputElement>(null);
   const albumRef = useRef<HTMLInputElement>(null);
   const { data, retry } = useFetch(async (s) => {
@@ -119,15 +76,18 @@ export default function Profile() {
     const file = e.target.files?.[0];
     e.target.value = ''; // izinkan memilih file yang sama lagi
     if (!file) return;
+    if (!file.type.startsWith('image/')) { toast('File yang dipilih bukan gambar', 'error'); return; }
+    if (file.size > 20 * 1024 * 1024) { toast('Foto terlalu besar (maks 20 MB)', 'error'); return; }
     setSheet(false);
-    setCropFile(file); setCropUrl(URL.createObjectURL(file)); setCropZoom(1); setCropX(0); setCropY(0);
+    setCropFile(file);
   };
   const removePhoto = () => { setSheet(false); void run(async () => { setUser((await api.clearAvatar()).user); toast('Foto profil dihapus', 'success'); }); };
-  const cancelCrop = () => { if (cropUrl) URL.revokeObjectURL(cropUrl); setCropUrl(null); setCropFile(null); };
-  const applyCrop = () => {
-    if (!cropFile) return;
-    const file = cropFile;
-    void run(async () => { const image = await toAvatarDataUrl(file, cropZoom, cropX, cropY); setUser((await api.setAvatar(image)).user); toast('Foto profil diperbarui', 'success'); cancelCrop(); });
+  const cancelCrop = () => setCropFile(null);
+  const saveCrop = async (image: string) => {
+    setBusy(true);
+    try { setUser((await api.setAvatar(image)).user); toast('Foto profil diperbarui', 'success'); setCropFile(null); }
+    catch (err) { toast((err as Error).message, 'error'); }
+    finally { setBusy(false); }
   };
 
   const d = data?.dash;
@@ -168,15 +128,8 @@ export default function Profile() {
         <div className="modal-actions"><button type="button" className="btn btn-dark btn-sm" onClick={() => setSheet(false)}>Batal</button></div>
       </Modal>
 
-      <Modal open={!!cropFile} onClose={cancelCrop} label="Atur crop foto profil">
-        <h3>Atur foto profil</h3>
-        {cropUrl && <div className="pf-crop-frame"><img src={cropUrl} alt="Pratinjau crop foto profil" style={{ transform: `scale(${cropZoom})`, objectPosition: `${50 + cropX / 2}% ${50 + cropY / 2}%` }} /></div>}
-        <div className="pf-crop-controls">
-          <label>Zoom <input type="range" min="1" max="3" step="0.05" value={cropZoom} onChange={(e) => setCropZoom(Number(e.target.value))} /></label>
-          <label>Geser horizontal <input type="range" min="-100" max="100" value={cropX} onChange={(e) => setCropX(Number(e.target.value))} /></label>
-          <label>Geser vertikal <input type="range" min="-100" max="100" value={cropY} onChange={(e) => setCropY(Number(e.target.value))} /></label>
-        </div>
-        <div className="modal-actions"><button type="button" className="btn btn-line" onClick={cancelCrop}>Batal</button><button type="button" className="btn btn-dark" disabled={busy} onClick={applyCrop}>{busy ? 'Menyimpan…' : 'Gunakan foto'}</button></div>
+      <Modal open={!!cropFile} onClose={cancelCrop} label="Atur crop foto profil" closeOnBackdrop={false}>
+        {cropFile && <AvatarCropper file={cropFile} busy={busy} onCancel={cancelCrop} onSave={saveCrop} onError={(m) => toast(m, 'error')} />}
       </Modal>
 
       <div className="card block">

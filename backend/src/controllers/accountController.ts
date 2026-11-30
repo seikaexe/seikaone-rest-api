@@ -7,6 +7,7 @@ import { AppError } from '../services/errors.ts';
 import { signToken } from '../services/auth.ts';
 import * as users from '../services/users.ts';
 import * as otp from '../services/otp.ts';
+import { feedbackMail, mailConfigured, sendMail } from '../services/mailer.ts';
 import { createKey, listKeys, revokeKey, rotateKey, setCustomKey } from '../services/keys.ts';
 import { allPlans, quotaFor, setPlanPrices, EDITABLE_PERIODS, MIN_PRICE, MAX_PRICE } from '../services/plans.ts';
 import type { FeedbackItem, User } from '../types.ts';
@@ -135,34 +136,29 @@ const feedbackSchema = z.object({
   rating: z.coerce.number().int().min(1).max(5).optional(),
 }).strict();
 
-async function sendFeedbackEmail(item: FeedbackItem): Promise<boolean> {
-  const apiKey = env.resendApiKey;
-  const recipient = env.feedbackEmail;
-  if (!apiKey || !recipient) return false;
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from: env.feedbackFromEmail,
-      to: [recipient],
-      subject: '[Seika One] Feedback baru',
-      text: `Pengirim: ${item.name}\nRating: ${item.rating ?? '-'}\nWaktu: ${item.at}\n\n${item.message}`,
-    }),
-    signal: AbortSignal.timeout(10_000),
-  });
-  return response.ok;
+// Notifikasi email ke pengelola bersifat tambahan (opsional): feedback selalu tersimpan dan tampil di Dashboard Admin.
+async function notifyFeedback(item: FeedbackItem, email: string): Promise<boolean> {
+  if (!mailConfigured() || !env.feedbackEmail) return false;
+  try {
+    await sendMail({ to: env.feedbackEmail, replyTo: email, ...feedbackMail({ name: item.name, email, message: item.message, rating: item.rating, at: item.at }) });
+    return true;
+  } catch { return false; }
 }
 
 export const feedbackCreate = (req: Request, res: Response) => {
   const body = parse(feedbackSchema, req.body);
   const db = getDb();
-  const mine = db.feedback.filter((f) => f.userId === currentUser(req).id && Date.now() - Date.parse(f.at) < 60_000);
+  const user = currentUser(req);
+  const mine = db.feedback.filter((f) => f.userId === user.id && Date.now() - Date.parse(f.at) < 60_000);
   if (mine.length >= 3) throw new AppError(429, 'RATE_LIMITED', 'Terlalu sering mengirim feedback, coba lagi sebentar');
-  const item: FeedbackItem = { id: db.feedback.length + 1, userId: currentUser(req).id, name: displayName(currentUser(req)), message: body.message, rating: body.rating ?? null, at: new Date().toISOString() };
+  // id naik terus (bukan jumlah data) supaya tidak bentrok setelah ada feedback yang dihapus admin.
+  const id = db.feedback.reduce((m, f) => Math.max(m, f.id), 0) + 1;
+  const item: FeedbackItem = { id, userId: user.id, name: displayName(user), message: body.message, rating: body.rating ?? null, at: new Date().toISOString() };
   db.feedback.push(item);
   save();
-  const emailSent = sendFeedbackEmail(item).catch(() => false);
-  return emailSent.then((sent) => res.status(201).json({ feedback: item, emailSent: sent }));
+  // Balas langsung setelah tersimpan; email ke pengelola dikirim di latar belakang agar user tidak menunggu SMTP.
+  void notifyFeedback(item, user.email);
+  res.status(201).json({ feedback: item });
 };
 
 export const feedbackMine = (req: Request, res: Response) => res.json({ feedback: getDb().feedback.filter((f) => f.userId === currentUser(req).id).reverse() });
@@ -175,6 +171,15 @@ export const adminSetPlan = (req: Request, res: Response) => {
   res.json({ user: users.publicUser(users.setPlan(email, plan)) });
 };
 export const adminFeedback = (_req: Request, res: Response) => res.json({ feedback: [...getDb().feedback].reverse() });
+export const adminFeedbackDelete = (req: Request, res: Response) => {
+  const db = getDb();
+  const id = Number(req.params.id);
+  const idx = db.feedback.findIndex((f) => f.id === id);
+  if (idx < 0) throw new AppError(404, 'NOT_FOUND', 'Feedback tidak ditemukan');
+  db.feedback.splice(idx, 1);
+  save();
+  res.json({ id });
+};
 
 // ---- Akses via API key ----
 export const keyInfo = (req: Request, res: Response) => {

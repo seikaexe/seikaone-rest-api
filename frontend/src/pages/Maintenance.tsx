@@ -7,6 +7,14 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ErrorState, Loading, PageHead, fmtDate } from '../components/ui';
 
+const toLocalInput = (iso?: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
 export default function Maintenance() {
   usePageMeta('Maintenance', 'Atur mode maintenance Seika One');
   const { user } = useAuth();
@@ -14,12 +22,14 @@ export default function Maintenance() {
   const { data, error, loading, retry } = useFetch((s) => api.site(s));
   const [enabled, setEnabled] = useState(false);
   const [message, setMessage] = useState('');
+  const [eta, setEta] = useState(''); // nilai datetime-local (waktu setempat)
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!data) return;
     setEnabled(data.maintenance.enabled);
     setMessage(data.maintenance.message);
+    setEta(toLocalInput(data.maintenance.eta));
   }, [data]);
 
   if (!user?.isOwner) {
@@ -35,7 +45,7 @@ export default function Maintenance() {
     e.preventDefault();
     setBusy(true);
     try {
-      await api.setMaintenance(enabled, message);
+      await api.setMaintenance(enabled, message, eta ? new Date(eta).toISOString() : null);
       toast(enabled ? 'Mode maintenance diaktifkan' : 'Mode maintenance dimatikan', 'success');
       retry();
     } catch (err) {
@@ -70,6 +80,10 @@ export default function Maintenance() {
             </label>
             <label>Pesan untuk pengguna
               <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} maxLength={1000} placeholder="Contoh: Sedang pemeliharaan, coba lagi 10 menit lagi" />
+            </label>
+            <label>Perkiraan selesai (opsional)
+              <input type="datetime-local" value={eta} onChange={(e) => setEta(e.target.value)} />
+              <span className="muted small">Jika diisi, pengunjung melihat hitung mundur di halaman maintenance</span>
             </label>
             <div className="form-actions">
               <button className="btn btn-dark" disabled={busy}><ShieldCheck size={14} /> {busy ? 'Menyimpan…' : 'Simpan'}</button>

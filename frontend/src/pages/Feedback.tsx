@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { Send } from 'lucide-react';
 import { api } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -16,8 +17,12 @@ export default function Feedback() {
   const [busy, setBusy] = useState(false);
   const mine = useFetch(async (s) => (user ? api.feedback(s) : { feedback: [] }), [user?.id]);
 
+  const MIN = 5;
+  const len = message.trim().length;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    if (len < MIN) { toast(`Pesan minimal ${MIN} karakter, tulis sedikit lebih lengkap ya`, 'error'); return; }
     setBusy(true);
     try {
       await api.sendFeedback(message.trim(), rating || undefined);
@@ -34,14 +39,15 @@ export default function Feedback() {
         <div className="card block"><p>Silakan <Link className="link" to="/login" state={{ from: '/feedback' }}>login</Link> untuk mengirim feedback</p></div>
       ) : (
         <form className="card block form" onSubmit={submit}>
-          <label>Pesan<textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} minLength={5} maxLength={1000} required /></label>
+          <label>Pesan<textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={5} maxLength={1000} placeholder="Tulis saran, bug, atau fitur yang kamu butuhkan…" /></label>
+          <div className="fb-count muted small" aria-live="polite"><span>{len < MIN ? `Minimal ${MIN} karakter` : 'Siap dikirim'}</span><span>{message.length}/1000</span></div>
           <div className="rating" role="radiogroup" aria-label="Rating (opsional)">
             {[1, 2, 3, 4, 5].map((n) => (
               <button type="button" key={n} role="radio" aria-checked={rating === n} className={`rate ${rating >= n ? 'on' : ''}`} onClick={() => setRating(rating === n ? 0 : n)}>{n}</button>
             ))}
             <span className="muted small">Rating opsional</span>
           </div>
-          <button className="btn btn-dark" disabled={busy || message.trim().length < 5}>{busy ? 'Mengirim…' : 'Kirim feedback'}</button>
+          <button type="submit" className="btn btn-dark fb-send" disabled={busy}><Send size={14} aria-hidden="true" /> {busy ? 'Mengirim…' : 'Kirim feedback'}</button>
         </form>
       )}
       {user && (

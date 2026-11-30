@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Info as InfoIcon, X, Wrench, Cog, Hammer, ShieldCheck } from 'lucide-react';
+import { Info as InfoIcon, X } from 'lucide-react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { Shell } from './components/Shell';
+import { MaintenanceScreen } from './components/MaintenanceScreen';
 import { Footer } from './components/Footer';
 import { RequireAuth } from './components/RequireAuth';
 import { Reveal } from './components/Reveal';
@@ -48,32 +49,7 @@ export default function App() {
   }, []);
 
   if (site?.maintenance.enabled && !user?.isOwner) {
-    return (
-      <div className="maintenance-screen">
-        <div className="maintenance-panel">
-          <div className="maintenance-brand"><span className="maintenance-brand-mark">S</span><span>SEIKA ONE</span></div>
-          <div className="maintenance-illustration" aria-hidden="true">
-            <span className="maintenance-orbit maintenance-orbit-one" />
-            <span className="maintenance-orbit maintenance-orbit-two" />
-            <Cog className="maintenance-cog" size={76} strokeWidth={1.25} />
-            <Wrench className="maintenance-wrench" size={42} strokeWidth={1.7} />
-            <Hammer className="maintenance-hammer" size={34} strokeWidth={1.7} />
-          </div>
-          <span className="maintenance-status"><i /> PEMELIHARAAN BERLANGSUNG</span>
-          <h1>Sedang menyiapkan sesuatu yang lebih baik.</h1>
-          <p>{site.maintenance.message || 'Kami sedang melakukan peningkatan sistem agar Seika One tetap cepat, stabil, dan nyaman digunakan.'}</p>
-          <div className="maintenance-progress" role="progressbar" aria-label="Pemeliharaan sedang berlangsung">
-            <span />
-          </div>
-          <div className="maintenance-tasks">
-            <span><ShieldCheck size={14} /> Pemeriksaan sistem</span>
-            <span><Cog size={14} /> Optimalisasi layanan</span>
-            <span><Hammer size={14} /> Penyempurnaan fitur</span>
-          </div>
-          <small>Terima kasih sudah menunggu. Halaman ini akan terbuka kembali secara otomatis setelah layanan siap.</small>
-        </div>
-      </div>
-    );
+    return <MaintenanceScreen message={site.maintenance.message} eta={site.maintenance.eta} />;
   }
 
   const hasNotice = Boolean(info?.title.trim() || info?.body.trim());
