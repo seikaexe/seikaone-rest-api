@@ -7,10 +7,19 @@ export interface ScrapeEndpoint {
 }
 
 const platforms = [
-  ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['snackvideo', 'SnackVideo'],
-  ['pinedrama', 'PineDrama'], ['kuaishou', 'Kuaishou'], ['rednote', 'RedNote'],
-  ['youtube', 'YouTube'], ['threads', 'Threads'], ['capcut', 'CapCut'],
-  ['spotify', 'Spotify'], ['twitter', 'Twitter / X'], ['mangadex', 'MangaDex'], ['duoyin', 'Douyin'],
+  ['instagram', 'Instagram', 'Mengambil video Reels, unggahan video, atau konten Instagram dari tautan publik.'],
+  ['facebook', 'Facebook', 'Memproses tautan video Facebook, termasuk video publik dan Reels yang dapat diakses.'],
+  ['snackvideo', 'SnackVideo', 'Mengambil media dari tautan video SnackVideo yang dibagikan.'],
+  ['pinedrama', 'PineDrama', 'Memproses tautan episode atau cuplikan video PineDrama yang tersedia.'],
+  ['kuaishou', 'Kuaishou', 'Mengambil media dari tautan video Kuaishou yang dapat diakses publik.'],
+  ['rednote', 'RedNote', 'Memproses tautan catatan RedNote dan mengambil media video yang tersedia.'],
+  ['youtube', 'YouTube', 'Mengambil informasi dan pilihan format media dari tautan video YouTube.'],
+  ['threads', 'Threads', 'Memproses tautan unggahan Threads untuk mengambil media yang disertakan.'],
+  ['capcut', 'CapCut', 'Mengambil hasil video dari tautan template atau proyek publik CapCut.'],
+  ['spotify', 'Spotify', 'Membaca metadata konten Spotify dari tautan lagu, album, atau playlist.'],
+  ['twitter', 'Twitter / X', 'Mengambil media video atau gambar yang dilampirkan pada unggahan Twitter / X.'],
+  ['mangadex', 'MangaDex', 'Mengambil informasi manga dan chapter dari tautan MangaDex.'],
+  ['duoyin', 'Douyin', 'Memproses tautan video Douyin dan mengambil media yang tersedia.'],
 ] as const;
 
 export const scrapeEndpoints: ScrapeEndpoint[] = [
@@ -18,9 +27,9 @@ export const scrapeEndpoints: ScrapeEndpoint[] = [
     description: 'url (wajib): tautan konten TikTok yang akan diproses',
     params: [{ name: 'url', in: 'query', required: true, type: 'string', placeholder: URL_EX }],
     sample: { success: true, platform: 'TikTok', title: '...', formats: [] } },
-  ...platforms.map(([slug, name]) => ({
+  ...platforms.map(([slug, name, description]) => ({
     category: 'downloader', categoryName: 'Downloader', module: 'aio', handler: 'aio', method: 'GET' as const,
-    path: `/v1/${slug}/downloader`, description: `url (wajib): tautan konten ${name} yang akan diproses menggunakan layanan OMDown`,
+    path: `/v1/${slug}/downloader`, description: `url (wajib): ${description}`,
     params: [{ name: 'url', in: 'query' as const, required: true, type: 'string', placeholder: `https://...` }],
     sample: { success: true, platform: name, title: '...', formats: [] },
   })),

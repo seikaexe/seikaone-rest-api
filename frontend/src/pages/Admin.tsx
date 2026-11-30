@@ -190,32 +190,24 @@ function Members() {
       {error && <ErrorState message={error.message} onRetry={retry} />}
       {data && data.items.length === 0 && <EmptyState title="Member tidak ditemukan" hint="Ubah kata kunci atau filter" />}
       {data && data.items.length > 0 && (
-        <div className="card ad-table">
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>Member</th><th>Paket</th><th className="num">Request</th><th>Status</th><th></th></tr></thead>
-              <tbody>
-                {data.items.map((u) => (
-                  <tr key={u.id}>
-                    <td>
-                      <div className="lb-user">
-                        <span className="lb-avatar">{u.avatar ? <img src={u.avatar} alt="" referrerPolicy="no-referrer" /> : u.name.slice(0, 1).toUpperCase()}</span>
-                        <span className="ad-who"><strong>{u.name}</strong><span className="muted small ad-mono">{u.email}</span></span>
-                      </div>
-                    </td>
-                    <td><span className={`lb-plan ${planClass(u.plan)}`}>{u.planName.toUpperCase()}</span>{u.planExpiresAt && <div className="muted small ad-exp">s/d {new Date(u.planExpiresAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</div>}</td>
-                    <td className="num">{fmt(u.todayRequests)}<div className="muted small">total {fmt(u.totalRequests)}</div></td>
-                    <td>
-                      {u.banned ? <span className="badge badge-err">Diblokir</span> : <span className="badge badge-ok">Aktif</span>}
-                      {!u.emailVerified && <span className="badge badge-maintenance">Belum verifikasi</span>}
-                      {u.role === 'admin' && <span className="badge ad-badge-owner"><ShieldCheck size={10} /> Owner</span>}
-                    </td>
-                    <td className="num"><button className="btn btn-line btn-sm" onClick={() => setSel(u)}>Kelola</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="ad-member-list">
+          {data.items.map((u) => (
+            <button type="button" className={`card ad-member-card${u.role === 'admin' ? ' is-owner' : ''}`} key={u.id} onClick={() => setSel(u)} aria-label={`Lihat informasi ${u.name}`}>
+              <span className="lb-avatar">{u.avatar ? <img src={u.avatar} alt="" referrerPolicy="no-referrer" /> : u.name.slice(0, 1).toUpperCase()}</span>
+              <span className="ad-member-main">
+                <span className="ad-member-title"><strong>{u.name}</strong>{u.role === 'admin' && <span className="badge ad-badge-owner"><ShieldCheck size={10} /> Owner</span>}</span>
+                <span className="muted small ad-mono ad-member-email">{u.email}</span>
+                <span className="ad-member-meta">
+                  <span className={`lb-plan ${planClass(u.plan)}`}>{u.planName.toUpperCase()}</span>
+                  <span className="muted small">{fmt(u.todayRequests)} request hari ini · total {fmt(u.totalRequests)}</span>
+                  {u.banned ? <span className="badge badge-err">Diblokir</span> : <span className="badge badge-ok">Aktif</span>}
+                  {!u.emailVerified && <span className="badge badge-maintenance">Belum verifikasi</span>}
+                </span>
+                {u.planExpiresAt && <span className="muted small">Paket sampai {new Date(u.planExpiresAt).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</span>}
+              </span>
+              <span className="ad-member-open">Lihat detail</span>
+            </button>
+          ))}
           <p className="muted small ad-total">{fmt(data.total)} member</p>
           <Pagination page={data.page} pages={Math.max(1, Math.ceil(data.total / data.pageSize))} onChange={setPage} />
         </div>
@@ -281,7 +273,7 @@ function Finance({ overview }: { overview: AdminOverview }) {
 }
 
 function FeedbackList() {
-  const { data, error, loading, retry } = useFetch((s) => api.adminFeedback(s));
+  const { data, error, loading, retry } = useFetch((s) => api.adminFeedback(s), [], { refreshMs: 10000 });
   if (loading) return <Loading />;
   if (error) return <ErrorState message={error.message} onRetry={retry} />;
   if (!data || data.feedback.length === 0) return <EmptyState title="Belum ada feedback" />;

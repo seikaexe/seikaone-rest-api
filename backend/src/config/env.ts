@@ -63,13 +63,13 @@ export const env = {
   buyContactUrl: process.env.BUY_CONTACT_URL || '',
   resendApiKey: clean(process.env.RESEND_API_KEY),
   feedbackEmail: clean(process.env.FEEDBACK_EMAIL) || list(process.env.ADMIN_EMAILS || 'seikageen@gmail.com')[0] || '',
-  feedbackFromEmail: clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <onboarding@resend.dev>',
+  feedbackFromEmail: clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <noreply@seikaone.my.id>',
   // Pendaftaran akun wajib verifikasi kode OTP yang dikirim ke email lewat Resend (matikan hanya untuk tes: REGISTER_OTP=off).
   otp: {
     required: bool(process.env.REGISTER_OTP, true),
     ttlMinutes: num(process.env.OTP_TTL_MINUTES, 10),
     // Pengirim khusus OTP; kosong = sama dengan FEEDBACK_FROM_EMAIL. Domain pengirim harus sudah diverifikasi di resend.com.
-    fromEmail: clean(process.env.OTP_FROM_EMAIL) || clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <onboarding@resend.dev>',
+    fromEmail: clean(process.env.OTP_FROM_EMAIL) || clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <noreply@seikaone.my.id>',
     resendCooldownSec: num(process.env.OTP_RESEND_COOLDOWN_SEC, 60),
     maxAttempts: num(process.env.OTP_MAX_ATTEMPTS, 5),
   },

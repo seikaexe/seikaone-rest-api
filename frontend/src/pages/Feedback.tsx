@@ -20,9 +20,9 @@ export default function Feedback() {
     e.preventDefault();
     setBusy(true);
     try {
-      const result = await api.sendFeedback(message.trim(), rating || undefined);
+      await api.sendFeedback(message.trim(), rating || undefined);
       setMessage(''); setRating(0);
-      toast(result.emailSent ? 'Feedback berhasil dikirim ke email pengelola' : 'Feedback tersimpan, pengiriman email belum dikonfigurasi', result.emailSent ? 'success' : 'error');
+      toast('Feedback berhasil dikirim dan sudah masuk ke dashboard admin', 'success');
       mine.retry();
     } catch (err) { toast((err as Error).message, 'error'); } finally { setBusy(false); }
   };

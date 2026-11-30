@@ -66,6 +66,9 @@ export default function Profile() {
   const [name, setName] = useState(user?.name ?? '');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const passwordChecks = [next.length >= 8, /[a-z]/.test(next) && /[A-Z]/.test(next), /\d/.test(next), /[^A-Za-z0-9]/.test(next)];
+  const passwordStrength = next ? passwordChecks.filter(Boolean).length : 0;
+  const passwordStrengthLabel = ['Sangat lemah', 'Lemah', 'Cukup', 'Kuat', 'Sangat kuat'][passwordStrength];
   const [busy, setBusy] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null); // key utuh, hanya ada tepat setelah generate/rotate/custom
   const [show, setShow] = useState(false);
@@ -217,6 +220,13 @@ export default function Profile() {
         <h3>Ganti password</h3>
         <label>Password saat ini<input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required /></label>
         <label>Password baru<input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} required /></label>
+        <div className="pf-password-strength" aria-live="polite">
+          <div className="pf-strength-track" role="meter" aria-label="Tingkat keamanan password" aria-valuemin={0} aria-valuemax={4} aria-valuenow={passwordStrength}>
+            <span style={{ width: `${passwordStrength * 25}%` }} data-level={passwordStrength} />
+          </div>
+          <div className="pf-strength-meta"><span>Kekuatan password</span><strong data-level={passwordStrength}>{next ? passwordStrengthLabel : 'Belum diisi'}</strong></div>
+          <p className="muted small">Gunakan minimal 8 karakter, huruf besar dan kecil, angka, serta simbol.</p>
+        </div>
         <button className="btn btn-dark" disabled={busy || !current || next.length < 8}>Ganti password</button>
       </form>
     </section>

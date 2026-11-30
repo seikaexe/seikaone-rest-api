@@ -49,3 +49,20 @@
 /* Tabel member/pesanan: lebar minimum + geser horizontal di HP agar email tidak terpecah per huruf */
 .ad-table table { min-width: 620px; }
 .ad-who .ad-mono, .ad-table td .ad-mono { word-break: normal; overflow-wrap: normal; white-space: nowrap; }
+
+/* Member disusun vertikal: satu kartu per baris, tanpa tabel yang perlu digeser. */
+.ad-member-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.ad-member-card { width: 100%; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); border-radius: 14px; transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.ad-member-card:hover { border-color: #c8ad87; transform: translateY(-1px); box-shadow: 0 5px 18px #24180c0d; }
+.ad-member-card:focus-visible { outline: 3px solid #d8b16c; outline-offset: 2px; }
+.ad-member-card.is-owner { border-color: #d9b56f; background: linear-gradient(110deg, #fff9e9, var(--card) 65%); }
+.ad-member-main { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.ad-member-title { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.ad-member-email { overflow-wrap: anywhere; white-space: normal; }
+.ad-member-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.ad-member-open { flex: 0 0 auto; color: var(--muted); font-size: 11px; font-weight: 700; }
+@media (max-width: 480px) {
+  .ad-member-card { align-items: flex-start; gap: 9px; padding: 12px; }
+  .ad-member-card > .lb-avatar { flex: 0 0 34px; }
+  .ad-member-open { display: none; }
+}

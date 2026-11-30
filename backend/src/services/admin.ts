@@ -98,7 +98,7 @@ export function listUsers({ q = '', plan = '', status = '', page = 1, pageSize =
   if (status === 'banned') rows = rows.filter((u) => u.banned);
   else if (status === 'unverified') rows = rows.filter((u) => !u.emailVerified);
   else if (status === 'active') rows = rows.filter((u) => !u.banned);
-  rows.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  rows.sort((a, b) => Number(b.role === 'admin') - Number(a.role === 'admin') || Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const p = Math.max(1, Math.floor(page) || 1);
   return { total: rows.length, page: p, pageSize, items: rows.slice((p - 1) * pageSize, p * pageSize).map(adminUser), plans: allPlans().map((x) => ({ id: x.id, name: x.name })) };
 }

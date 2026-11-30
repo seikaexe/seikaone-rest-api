@@ -48,3 +48,15 @@
 .pf-crop-controls { display:grid; gap:12px; }
 .pf-crop-controls label { display:grid; gap:5px; font-size:12px; font-weight:700; }
 .pf-crop-controls input[type=range] { width:100%; accent-color:#111; }
+
+.pf-password-strength { display: grid; gap: 6px; margin: 2px 0 4px; }
+.pf-strength-track { height: 9px; overflow: hidden; border-radius: 99px; background: #eadfd8; }
+.pf-strength-track span { display: block; height: 100%; border-radius: inherit; background: #dc4141; transition: width .25s ease, background .25s ease; }
+.pf-strength-track span[data-level="1"] { background: #e16b42; }
+.pf-strength-track span[data-level="2"] { background: #d6a52e; }
+.pf-strength-track span[data-level="3"] { background: #83a83b; }
+.pf-strength-track span[data-level="4"] { background: #219b62; }
+.pf-strength-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; }
+.pf-strength-meta strong[data-level="0"], .pf-strength-meta strong[data-level="1"] { color: #d33f3f; }
+.pf-strength-meta strong[data-level="2"] { color: #b38618; }
+.pf-strength-meta strong[data-level="3"], .pf-strength-meta strong[data-level="4"] { color: #1f9d63; }
