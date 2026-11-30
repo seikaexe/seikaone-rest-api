@@ -177,3 +177,22 @@ Akun, API key, log, paket, order, custom endpoint (termasuk kodenya) disimpan se
 4. Cek koneksi sebelum deploy: `npm run check:db` (memeriksa token, repo privat, izin tulis, dan folder data).
 
 Cara kerjanya: sebelum tiap request data dicocokkan dengan GitHub (cek ETag, murah); perubahan penting (daftar, API key, paket, endpoint) ditulis ke GitHub sebelum respons dikirim, dan klien menerima 503 `STORAGE_UNAVAILABLE` bila gagal menyimpan. Counter pemakaian dan log hanya ditulis tiap `DB_SOFT_FLUSH_MS`, jadi kuota bisa meleset sedikit bila server mati mendadak. Dua instance yang menulis bersamaan digabung per record/field, bukan saling menimpa. Batas GitHub: sekitar 5.000 request API/jam (304 tidak dihitung) dan penulisan konten 500/jam; pemakaian normal jauh di bawahnya.
+
+## Pengiriman Feedback ke Email
+
+Feedback disimpan di database dan akan diteruskan otomatis melalui Resend jika tiga variabel berikut sudah diatur pada environment backend:
+
+- `RESEND_API_KEY`: API key dari akun Resend
+- `FEEDBACK_EMAIL`: alamat email tujuan pengelola, jika kosong sistem memakai alamat pertama dari `ADMIN_EMAILS`
+- `FEEDBACK_FROM_EMAIL`: alamat pengirim pada domain yang sudah diverifikasi di Resend
+
+Setelah mengatur environment tersebut di Vercel, lakukan redeploy backend. Tanpa konfigurasi email, feedback tetap tersimpan dan website akan memberi tahu bahwa pengiriman email belum aktif.
+
+## Endpoint Downloader
+
+Endpoint downloader menggunakan modul `backend/src/scrape/aio.ts`, salinan modul sumber `aio.ts` yang disertakan pada root proyek. Semua endpoint memakai method `GET`, parameter `url`, autentikasi header `X-API-Key`, dan kategori `Downloader`.
+
+Base URL API: `https://api.seikaone.my.id`
+Provider: `https://www.omdown.site`
+
+Daftar platform: Instagram, Facebook, SnackVideo, PineDrama, Kuaishou, RedNote, YouTube, Threads, CapCut, Spotify, Twitter/X, MangaDex, Douyin, dan TikTok.

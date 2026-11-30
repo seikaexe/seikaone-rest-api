@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Activity, BookOpen, CheckCircle, ChevronDown, Layers } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { api, apiKeyStore } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { CodeBlock } from '../components/CodeBlock';
-import { ErrorState, Loading, PageHead, fmt } from '../components/ui';
+import { ErrorState, Loading, PageHead, StatCard, fmt } from '../components/ui';
 import { SITE_URL } from '../config';
 import type { EndpointDoc } from '../types';
 import '../styles/docs.css';
@@ -121,10 +121,11 @@ export default function Docs() {
   return (
     <section className="container section">
       <PageHead eyebrow="Overview" title="Docs" desc="Daftar endpoint dan cara memanggilnya dengan API key" />
-      <div className="dx-stats">
-        <div className="card dx-stat"><small>Req/Sessions</small><strong>{fmt(data?.totalRequests)}</strong></div>
-        <div className="card dx-stat"><small>Endpoints</small><strong>{total}</strong></div>
-        <div className="card dx-stat"><small>Success Rate</small><strong>{data?.successRate == null ? '—' : `${data.successRate}%`}</strong></div>
+      <div className="grid-2">
+        <StatCard icon={<BookOpen size={16} />} label="Total Endpoints" value={fmt(total)} sub={`${categories.length} kategori`} />
+        <StatCard icon={<Activity size={16} />} label="Total Request" value={fmt(data?.totalRequests)} sub="Seluruh request API" />
+        <StatCard icon={<CheckCircle size={16} />} label="Success Rate" value={data?.successRate == null ? '—' : `${data.successRate}%`} sub="Tingkat keberhasilan" />
+        <StatCard icon={<Layers size={16} />} label="Kategori" value={fmt(categories.length)} sub="Kelompok endpoint" />
       </div>
       <input className="dx-search" type="search" placeholder="Search endpoints..." value={q} onChange={(e) => setQ(e.target.value)} />
       {shown.map((c) => {

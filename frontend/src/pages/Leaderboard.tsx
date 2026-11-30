@@ -8,7 +8,7 @@ export default function Leaderboard() {
   usePageMeta('Leaderboard', 'Peringkat pengguna berdasarkan jumlah request API');
   const { data, error, loading, retry } = useFetch((s) => api.leaderboard(s));
   return (
-    <section className="container section">
+    <section className="container section leaderboard-page">
       <PageHead eyebrow="Pages" title="Leaderboard" desc="Peringkat 20 teratas berdasarkan total request API, email tidak ditampilkan" />
       {loading && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
@@ -20,7 +20,7 @@ export default function Leaderboard() {
               <thead><tr><th>#</th><th>Pengguna</th><th>Paket</th><th className="num">Request</th></tr></thead>
               <tbody>
                 {data.leaderboard.map((r) => (
-                  <tr key={r.rank}><td>{r.rank}</td><td>{r.name}{r.owner && <> <VerifiedBadge size={15} /></>}</td><td>{r.plan}</td><td className="num">{fmt(r.requests)}</td></tr>
+                  <tr key={r.rank}><td><strong className="lb-rank">{r.rank}</strong></td><td><div className="lb-user"><span className="lb-avatar">{r.avatar ? <img src={r.avatar} alt="" /> : r.name.slice(0, 1).toUpperCase()}</span><span>{r.name}{r.owner && <> <VerifiedBadge size={15} /></>}</span></div></td><td><span className={`lb-plan ${r.owner ? 'owner' : r.plan.toLowerCase() === 'free' ? 'free' : 'paid'}`}>{r.owner ? 'OWNER' : r.plan.toUpperCase()}</span></td><td className="num">{fmt(r.requests)}</td></tr>
                 ))}
               </tbody>
             </table>

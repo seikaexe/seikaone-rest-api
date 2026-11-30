@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity, BarChart3, BookOpen, Code2, CreditCard, FileText, History, Info, LayoutDashboard, LogOut, Menu, MessageSquare,
-  PlusSquare, Radio, ScrollText, Trophy, User as UserIcon, Wrench, X, type LucideIcon,
+  Radio, ScrollText, Trophy, User as UserIcon, Wrench, X, type LucideIcon,
 } from 'lucide-react';
 import { Logo, VerifiedBadge } from './icons';
 import { useAuth } from '../context/AuthContext';
@@ -32,12 +32,12 @@ const baseGroups: Group[] = [
   ] },
 ];
 
-// Menu khusus Owner: Custom Endpoints, Maintenance, dan Information.
+// Menu khusus Owner: Maintenance dan Information.
 function navGroups(isOwner: boolean): Group[] {
   if (!isOwner) return baseGroups;
   return [
     ...baseGroups.map((g) =>
-      g.title === 'PAGES' ? { ...g, items: [...g.items, { to: '/custom-endpoints', label: 'Custom Endpoints', icon: PlusSquare }] } : g,
+      g.title === 'PAGES' ? { ...g, items: [...g.items] } : g,
     ),
     { title: 'OWNER', items: [
       { to: '/maintenance', label: 'Maintenance', icon: Wrench },

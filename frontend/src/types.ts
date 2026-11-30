@@ -108,7 +108,7 @@ export interface Dashboard {
   recent: LogItem[];
 }
 
-export interface LeaderRow { rank: number; name: string; plan: string; owner: boolean; requests: number }
+export interface LeaderRow { rank: number; name: string; plan: string; owner: boolean; requests: number; avatar: string | null }
 export interface FeedbackItem { id: number; message: string; rating: number | null; at: string }
 
 // Endpoint kustom buatan Owner (Custom Endpoints): kategori, path, dan cara merespons dibuat dari dashboard.

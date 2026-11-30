@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Info, Save } from 'lucide-react';
+import { Info, Save, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -21,6 +21,13 @@ export default function Information() {
     setTitle(data.information.title);
     setBody(data.information.body);
   }, [data]);
+
+  const remove = async () => {
+    if (!window.confirm('Hapus informasi yang sedang ditampilkan?')) return;
+    setBusy(true);
+    try { await api.setInformation('', ''); setTitle(''); setBody(''); toast('Informasi dihapus', 'success'); retry(); }
+    catch (err) { toast((err as Error).message, 'error'); } finally { setBusy(false); }
+  };
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -61,7 +68,8 @@ export default function Information() {
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} maxLength={20000} placeholder="Tulis pengumuman untuk pengguna…" />
               </label>
               <div className="form-actions">
-                <button className="btn btn-dark" disabled={busy}><Save size={14} /> {busy ? 'Menyimpan…' : 'Simpan'}</button>
+                <button className="btn btn-dark" disabled={busy}><Save size={14} /> {busy ? 'Menyimpan…' : 'Simpan informasi'}</button>
+                {(data.information.title || data.information.body) && <button type="button" className="btn btn-danger" disabled={busy} onClick={remove}><Trash2 size={14} /> Hapus informasi</button>}
               </div>
             </form>
           )}

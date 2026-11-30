@@ -61,6 +61,9 @@ export const env = {
   dayResetOffsetMinutes: num(process.env.DAY_RESET_OFFSET_MINUTES, 420),
   // Kontak untuk pembelian paket (WhatsApp/Telegram/email). Kosong = tombol beli tidak ditampilkan.
   buyContactUrl: process.env.BUY_CONTACT_URL || '',
+  resendApiKey: clean(process.env.RESEND_API_KEY),
+  feedbackEmail: clean(process.env.FEEDBACK_EMAIL) || list(process.env.ADMIN_EMAILS || 'seikageen@gmail.com')[0] || '',
+  feedbackFromEmail: clean(process.env.FEEDBACK_FROM_EMAIL) || 'Seika One <onboarding@resend.dev>',
   // Google OAuth 2.0 (authorization code + PKCE). Kosong = tombol Google dinonaktifkan.
   google: {
     // Alias nama variabel yang sering dipakai tutorial: GOOGLE_OAUTH_CLIENT_ID / GOOGLE_ID, dst.

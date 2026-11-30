@@ -10,6 +10,7 @@ import { createKey, listKeys, revokeKey, rotateKey, setCustomKey } from '../serv
 import { allPlans, quotaFor, setPlanPrices, EDITABLE_PERIODS, MIN_PRICE, MAX_PRICE } from '../services/plans.ts';
 import type { FeedbackItem, User } from '../types.ts';
 import { dayKey, ensureUsage, last30DaysCount, nextResetAt, todayCount, trafficLast24h } from '../services/usage.ts';
+import { env } from '../config/env.ts';
 
 const parse = <S extends z.ZodTypeAny>(schema: S, body: unknown): z.infer<S> => {
   const r = schema.safeParse(body ?? {});
@@ -110,7 +111,7 @@ export const leaderboard = (_req: Request, res: Response) => {
     .filter((u) => (u.usage?.total ?? 0) > 0)
     .sort((a, b) => b.usage.total - a.usage.total)
     .slice(0, 20)
-    .map((u, i) => ({ rank: i + 1, name: publicName(u), plan: quotaFor(u).plan.name, owner: u.role === 'admin', requests: u.usage.total }));
+    .map((u, i) => ({ rank: i + 1, name: publicName(u), plan: quotaFor(u).plan.name, owner: u.role === 'admin', requests: u.usage.total, avatar: u.avatar ?? null }));
   res.json({ leaderboard: rows });
 };
 
@@ -120,6 +121,24 @@ const feedbackSchema = z.object({
   rating: z.coerce.number().int().min(1).max(5).optional(),
 }).strict();
 
+async function sendFeedbackEmail(item: FeedbackItem): Promise<boolean> {
+  const apiKey = env.resendApiKey;
+  const recipient = env.feedbackEmail;
+  if (!apiKey || !recipient) return false;
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: env.feedbackFromEmail,
+      to: [recipient],
+      subject: '[Seika One] Feedback baru',
+      text: `Pengirim: ${item.name}\nRating: ${item.rating ?? '-'}\nWaktu: ${item.at}\n\n${item.message}`,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  });
+  return response.ok;
+}
+
 export const feedbackCreate = (req: Request, res: Response) => {
   const body = parse(feedbackSchema, req.body);
   const db = getDb();
@@ -128,7 +147,8 @@ export const feedbackCreate = (req: Request, res: Response) => {
   const item: FeedbackItem = { id: db.feedback.length + 1, userId: currentUser(req).id, name: displayName(currentUser(req)), message: body.message, rating: body.rating ?? null, at: new Date().toISOString() };
   db.feedback.push(item);
   save();
-  res.status(201).json({ feedback: item });
+  const emailSent = sendFeedbackEmail(item).catch(() => false);
+  return emailSent.then((sent) => res.status(201).json({ feedback: item, emailSent: sent }));
 };
 
 export const feedbackMine = (req: Request, res: Response) => res.json({ feedback: getDb().feedback.filter((f) => f.userId === currentUser(req).id).reverse() });

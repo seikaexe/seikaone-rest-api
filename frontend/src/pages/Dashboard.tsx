@@ -57,7 +57,7 @@ export default function Dashboard() {
   const activeKeys = list.filter((k) => !k.revokedAt).length;
 
   return (
-    <section className="container section">
+    <section className="container section dashboard-page">
       <PageHead
         eyebrow="Ringkasan, real time"
         title="Dashboard"

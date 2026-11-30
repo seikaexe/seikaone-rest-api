@@ -251,3 +251,28 @@ textarea { resize: vertical; }
 
 /* Hanya tulisan besar SEIKA ONE di halaman utama yang berwarna ungu */
 .hero h1 span { color: #6D5AE6; background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+
+/* Site-wide announcement and full-screen maintenance state */
+.site-notice { position: sticky; top: 0; z-index: 120; display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding:12px max(16px, calc((100vw - 1120px)/2)); background:#fff1c9; color:#171717; border-bottom:2px solid #171717; box-shadow:0 4px 16px #00000012; }
+.site-notice strong { display:block; font-size:13px; font-weight:800; }
+.site-notice p { margin:3px 0 0; font-size:12px; line-height:1.5; white-space:pre-wrap; }
+.site-notice button { flex:none; display:grid; place-items:center; width:30px; height:30px; border:1px solid #171717; border-radius:50%; background:transparent; color:inherit; cursor:pointer; }
+.maintenance-screen { min-height:100svh; width:100%; display:grid; place-items:center; padding:24px; background:var(--bg, #f5f0e6); color:#111; }
+.maintenance-panel { width:min(100%,520px); padding:36px 28px; text-align:center; border:2px solid #111; border-radius:22px; background:#fff; box-shadow:8px 8px 0 #111; }
+.maintenance-panel > svg { margin:0 auto 18px; }
+.maintenance-panel h1 { margin:10px 0; font-size:clamp(25px,5vw,38px); line-height:1.1; }
+.maintenance-panel p { margin:12px 0 18px; line-height:1.65; white-space:pre-wrap; }
+.maintenance-panel small { color:#666; }
+.lb-user { display:flex; align-items:center; gap:10px; min-width:0; }
+.lb-avatar { width:34px; height:34px; flex:none; display:grid; place-items:center; overflow:hidden; border:1.5px solid #171717; border-radius:50%; background:#eee7d8; font-size:13px; font-weight:800; }
+.lb-avatar img { width:100%; height:100%; object-fit:cover; }
+.lb-rank { display:inline-grid; place-items:center; min-width:26px; height:26px; border-radius:50%; background:#f0eadc; }
+.lb-plan { display:inline-flex; align-items:center; justify-content:center; min-width:62px; padding:5px 10px; border-radius:999px; font-size:10px; font-weight:900; letter-spacing:.04em; }
+.lb-plan.owner { color:#8a3b00; background:#ffe0bd; border:1px solid #e9a15d; }
+.lb-plan.free { color:#9d1b1b; background:#ffe0e0; border:1px solid #e7a1a1; }
+.lb-plan.paid { color:#175c39; background:#dff5e8; border:1px solid #9bd5b2; }
+@media(max-width:600px) { .maintenance-panel { padding:30px 20px; box-shadow:5px 5px 0 #111; } .site-notice { padding:10px 14px; } }
+
+.dashboard-page table th:nth-child(3), .dashboard-page table td:nth-child(3), .dashboard-page table th:nth-child(4), .dashboard-page table td:nth-child(4) { text-align:center; }
+
+.leaderboard-page table th:last-child, .leaderboard-page table td:last-child { text-align:center; }

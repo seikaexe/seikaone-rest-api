@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { X, Wrench } from 'lucide-react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { Shell } from './components/Shell';
 import { Footer } from './components/Footer';
@@ -18,7 +19,6 @@ const Changelog = lazy(() => import('./pages/Changelog'));
 const Feedback = lazy(() => import('./pages/Feedback'));
 const RequestLog = lazy(() => import('./pages/RequestLog'));
 const Stats = lazy(() => import('./pages/Stats'));
-const CustomEndpoints = lazy(() => import('./pages/CustomEndpoints'));
 const Maintenance = lazy(() => import('./pages/Maintenance'));
 const Information = lazy(() => import('./pages/Information'));
 const Status = lazy(() => import('./pages/Status'));
@@ -31,24 +31,28 @@ export default function App() {
   const { pathname, hash } = useLocation();
   const { user } = useAuth();
   const [site, setSite] = useState<SiteSettings | null>(null);
+  const [noticeClosed, setNoticeClosed] = useState(false);
   useEffect(() => { if (!hash) window.scrollTo(0, 0); }, [pathname, hash]);
+  const info = site?.information;
+  useEffect(() => { if (info?.updatedAt && sessionStorage.getItem('seika-notice-dismissed-at') !== info.updatedAt) setNoticeClosed(false); }, [info?.updatedAt]);
   useEffect(() => {
-    const ctrl = new AbortController();
-    api.site(ctrl.signal).then(setSite).catch(() => {});
-    return () => ctrl.abort();
+    let alive = true;
+    const load = () => api.site().then((value) => { if (alive) setSite(value); }).catch(() => {});
+    load();
+    const timer = window.setInterval(load, 15000);
+    return () => { alive = false; window.clearInterval(timer); };
   }, []);
 
+  if (site?.maintenance.enabled && !user?.isOwner) {
+    return <div className="maintenance-screen"><div className="maintenance-panel"><Wrench size={34} /><span className="eyebrow">SEIKA ONE</span><h1>Sedang dalam pemeliharaan</h1><p>{site.maintenance.message || 'Kami sedang melakukan pemeliharaan layanan agar pengalaman penggunaan tetap optimal'}</p><small>Silakan kembali beberapa saat lagi</small></div></div>;
+  }
+
+  const hasNotice = Boolean(info?.title.trim() || info?.body.trim());
   return (
     <>
+      {hasNotice && !noticeClosed && <div className="site-notice" role="status"><div><strong>{info?.title || 'Informasi Seika One'}</strong>{info?.body && <p>{info.body}</p>}</div><button aria-label="Tutup informasi" onClick={() => { sessionStorage.setItem('seika-notice-dismissed-at', info?.updatedAt ?? ''); setNoticeClosed(true); }}><X size={18} /></button></div>}
       <a href="#main" className="skip">Lewati ke konten</a>
       <Shell />
-      {site?.maintenance.enabled && !user?.isOwner && (
-        <div className="container" style={{ paddingTop: 12 }}>
-          <div className="card maintenance-bar" role="status">
-            <strong>Maintenance</strong> {site.maintenance.message || 'Sebagian layanan sedang dalam perawatan'}
-          </div>
-        </div>
-      )}
       <main id="main">
         <Suspense fallback={<div className="container section"><p className="muted">Memuat…</p></div>}>
           <Routes>
@@ -65,7 +69,6 @@ export default function App() {
             <Route path="/changelog" element={<Changelog />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/stats" element={<Stats />} />
-            <Route path="/custom-endpoints" element={<RequireAuth><CustomEndpoints /></RequireAuth>} />
             <Route path="/maintenance" element={<RequireAuth><Maintenance /></RequireAuth>} />
             <Route path="/information" element={<Information />} />
             <Route path="/status" element={<Status />} />

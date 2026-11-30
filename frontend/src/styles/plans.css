@@ -62,3 +62,6 @@
 .pl-soon { margin-bottom: 14px; text-align: center; }
 .pl-cta-soon { background: var(--soft); color: var(--muted); border-style: dashed; cursor: not-allowed; }
 .pl-cta-soon:hover { background: var(--soft); }
+
+.pl-stats { justify-content:center; flex-wrap:wrap; text-align:center; }
+.pl-stats > span { text-align:center; }

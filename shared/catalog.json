@@ -71,11 +71,14 @@
       "version": "1.0.0",
       "date": "2026-10-15",
       "items": [
-        "Rilis awal Seika One (tema krem gelap)",
-        "Login email/password dan Google OAuth; admin tanpa batas kuota, user 200 request/hari",
-        "Endpoint scraper: Alight Motion (send, verify) dan TikTok downloader (GET/POST)",
-        "Fungsi tools (Base64, Hash, JSON, UUID, dll) lewat /api/v1/tools/:slug/run dengan X-API-Key",
-        "Dashboard, request log, leaderboard, feedback, Docs, dan konfigurasi deploy Cloudflare"
+        "Membangun fondasi akun Seika One dengan pendaftaran email dan kata sandi serta login Google OAuth",
+        "Menyediakan autentikasi API menggunakan API key pada header X-API-Key dengan pembagian akses berdasarkan paket pengguna",
+        "Menghadirkan Dashboard untuk melihat total endpoint, penggunaan kuota, statistik request, aktivitas terbaru, dan pengelolaan API key",
+        "Membuat dokumentasi endpoint interaktif yang menampilkan parameter, contoh respons, serta contoh pemanggilan melalui cURL, Node.js, dan Python",
+        "Menambahkan Request Log pribadi agar pengguna dapat memeriksa waktu, metode, route, status respons, durasi, dan prefix API key",
+        "Menyediakan leaderboard berbasis total request, halaman profil, feedback, statistik layanan, serta halaman Privacy Policy dan Terms of Service",
+        "Mengintegrasikan endpoint downloader TikTok sebagai layanan scraper pertama dan menyiapkan struktur katalog agar endpoint berikutnya dapat ditambahkan secara konsisten",
+        "Menyiapkan konfigurasi deploy untuk frontend dan backend serta pemeriksaan keamanan dasar melalui Helmet, CORS, validasi input, autentikasi, dan rate limit"
       ]
     }
   ],

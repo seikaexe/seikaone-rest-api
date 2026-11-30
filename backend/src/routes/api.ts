@@ -3,10 +3,10 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import * as c from '../controllers/apiController.ts';
 import * as a from '../controllers/accountController.ts';
-import * as tt from '../controllers/tiktokController.ts';
+import * as aio from '../controllers/aioController.ts';
 import * as g from '../controllers/googleAuthController.ts';
-import * as ce from '../controllers/customEndpointController.ts';
 import * as pay from '../controllers/paymentController.ts';
+import * as ce from '../controllers/customEndpointController.ts';
 import * as site from '../controllers/siteController.ts';
 import { scrapeEndpoints } from '../scrape/endpoints.ts';
 import { requireAdmin, requireApiKey, requireSession } from '../middleware/auth.ts';
@@ -73,14 +73,16 @@ api.get('/admin/feedback', requireSession, requireAdmin, a.adminFeedback);
 api.put('/admin/maintenance', requireSession, requireAdmin, site.updateMaintenance);
 api.put('/admin/information', requireSession, requireAdmin, site.updateInformation);
 
-// Endpoint kustom (khusus Owner): kategori, path, kode/scrape/respons otomatis dibuat lewat dashboard.
-// Mode code: kode JavaScript disimpan sebagai file di scrape/custom/ dan langsung aktif.
+// API custom lama tetap berjalan, halaman pengelolaannya sudah dihapus dari navigasi website.
 api.get('/admin/custom-endpoints', requireSession, requireAdmin, ce.adminList);
 api.post('/admin/custom-endpoints', requireSession, requireAdmin, wrap(ce.adminCreate));
-api.post('/admin/custom-endpoints/test', requireSession, requireAdmin, wrap(ce.adminTest)); // tes kode sebelum disimpan
+api.post('/admin/custom-endpoints/test', requireSession, requireAdmin, wrap(ce.adminTest));
 api.put('/admin/custom-endpoints/:id', requireSession, requireAdmin, wrap(ce.adminUpdate));
 api.delete('/admin/custom-endpoints/:id', requireSession, requireAdmin, wrap(ce.adminDelete));
-api.get('/custom-endpoints', ce.publicList); // daftar ringkas publik, untuk dokumentasi
+api.get('/custom-endpoints', ce.publicList);
+
+// Endpoint kustom (khusus Owner): kategori, path, kode/scrape/respons otomatis dibuat lewat dashboard.
+// Mode code: kode JavaScript disimpan sebagai file di scrape/custom/ dan langsung aktif.
 
 // Dipakai klien dengan API key
 api.get('/v1/me', requireApiKey, a.keyInfo); // info kuota untuk key ini (fungsi, bukan endpoint scraper)
@@ -89,13 +91,12 @@ api.get('/v1/me', requireApiKey, a.keyInfo); // info kuota untuk key ini (fungsi
 // Endpoint scraper (wajib X-API-Key; kuota sesuai paket, Owner tanpa batas)
 // Daftar route ada di scrape/endpoints.ts (folder scrape/); hanya route ini yang dihitung sebagai endpoint.
 // ============================================================
-const scrapeHandlers: Record<string, (req: Request, res: Response) => unknown> = { tiktok: tt.downloadHandler };
+const scrapeHandlers: Record<string, (req: Request, res: Response) => unknown> = { aio: aio.downloadHandler };
 for (const e of scrapeEndpoints) {
   const handler = scrapeHandlers[e.handler];
   if (!handler) throw new Error(`Handler scraper tidak dikenal: ${e.handler}`);
   api[e.method.toLowerCase() as 'get' | 'post'](e.path, requireApiKey, wrap(handler));
 }
 
-// Endpoint kustom buatan Owner (disimpan di store, bukan di kode): dipanggil di /api/<path>.
-// Route ini sengaja terakhir agar route bawaan di atas selalu menang lebih dulu.
+// Endpoint kustom yang sudah tersimpan tetap dijalankan setelah semua route bawaan.
 api.all('/*', requireApiKey, wrap(ce.run));

@@ -145,7 +145,7 @@ export const api = {
     post<{ plan: Plan }>(`/admin/plans/${encodeURIComponent(plan)}/prices`, { prices }, 'PUT'),
   // feedback
   feedback: (s?: AbortSignal) => request<{ feedback: FeedbackItem[] }>('/feedback', {}, s),
-  sendFeedback: (message: string, rating?: number) => post<{ feedback: FeedbackItem }>('/feedback', { message, ...(rating ? { rating } : {}) }),
+  sendFeedback: (message: string, rating?: number) => post<{ feedback: FeedbackItem; emailSent: boolean }>('/feedback', { message, ...(rating ? { rating } : {}) }),
   // endpoint kustom (khusus Owner)
   customEndpoints: (s?: AbortSignal) => request<{ endpoints: CustomEndpoint[]; categories: CustomCategory[] }>('/admin/custom-endpoints', {}, s),
   createCustomEndpoint: (b: Partial<CustomEndpoint>) => post<{ endpoint: CustomEndpoint }>('/admin/custom-endpoints', b),
