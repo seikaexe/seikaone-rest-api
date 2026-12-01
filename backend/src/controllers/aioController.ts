@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { OmdownScraper } from '../scrape/aio.ts';
+import { OmdownScraper } from '../scrape/omdown.ts';
 import { AppError } from '../services/errors.ts';
 
 const allowedHosts: Record<string, string[]> = {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * aio.ts — All-in-one scraper for https://www.omdown.site
+ * omdown.ts — All-in-one scraper for https://www.omdown.site
  *
  * Site stack: Next.js (App Router) + Cloudflare + React Server Components.
  * Two scraped surfaces:
@@ -12,17 +12,17 @@
  * No third-party dependencies. Node >= 22.6 (type stripping) or run with tsx/bun.
  *
  * Usage:
- *   node aio.ts home                       # scrape homepage (id)
- *   node aio.ts home --locale en --json    # other locale, raw JSON
- *   node aio.ts resolve <url>              # resolve media formats + download URLs
- *   node aio.ts stats                      # total downloads counter
- *   node aio.ts sitemap                    # all site URLs
- *   node aio.ts crawl --out ./out          # crawl every sitemap page -> JSON
- *   node aio.ts download <url> --out file  # resolve + download best video
- *   node aio.ts test [--live]              # self-test (unit + optional network)
+ *   node omdown.ts home                       # scrape homepage (id)
+ *   node omdown.ts home --locale en --json    # other locale, raw JSON
+ *   node omdown.ts resolve <url>              # resolve media formats + download URLs
+ *   node omdown.ts stats                      # total downloads counter
+ *   node omdown.ts sitemap                    # all site URLs
+ *   node omdown.ts crawl --out ./out          # crawl every sitemap page -> JSON
+ *   node omdown.ts download <url> --out file  # resolve + download best video
+ *   node omdown.ts test [--live]              # self-test (unit + optional network)
  *
  * Library:
- *   import { OmdownScraper } from "./aio.ts";
+ *   import { OmdownScraper } from "./omdown.ts";
  *   const om = new OmdownScraper();
  *   const home = await om.home();
  *   const media = await om.resolve("https://youtu.be/...");
@@ -1065,7 +1065,7 @@ async function main(): Promise<void> {
       break;
     }
     default: {
-      console.log(`omdown.site scraper — aio.ts
+      console.log(`omdown.site scraper — omdown.ts
 
 Commands:
   home [--locale id|en]           scrape homepage (SEO, platforms, FAQ, steps, features, stats)
