@@ -1,29 +1,55 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Copy, Eye, EyeOff, ImagePlus, RefreshCw, Shuffle, Trash2 } from 'lucide-react';
+import { Camera, Clock, Copy, Eye, EyeOff, ImagePlus, RefreshCw, Search, Trash2, UserRound, X } from 'lucide-react';
 import { api, apiKeyStore } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
+import { useConfirm } from '../components/Confirm';
 import { VerifiedBadge } from '../components/icons';
 import { AvatarCropper } from '../components/AvatarCropper';
-import { PageHead, fmt, fmtDate } from '../components/ui';
+import { EmptyState, Loading, PageHead, fmt, fmtDate, planClass } from '../components/ui';
+import type { AdminUser } from '../types';
 import '../styles/profile.css';
 
-const CUSTOM_KEY_RE = /^[A-Za-z0-9_.-]{16,100}$/;
-// Key lengkap yang terakhir dibuat di perangkat ini (server hanya menyimpan hash). Dipakai agar key tetap terlihat setelah halaman dimuat ulang.
-const randomKey = () => {
-  const b = new Uint8Array(24);
-  crypto.getRandomValues(b);
-  return `sk_owner_${btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-};
+const CUSTOM_KEY_RE = /^[A-Za-z0-9_.-]{4,100}$/;
+
+// Pemilih member untuk Owner: cari lalu pilih satu member yang akan dibuatkan API key.
+function MemberPicker({ onPick, onClose }: { onPick: (u: AdminUser) => void; onClose: () => void }) {
+  const [q, setQ] = useState('');
+  const [dq, setDq] = useState('');
+  useEffect(() => { const t = window.setTimeout(() => setDq(q), 300); return () => window.clearTimeout(t); }, [q]);
+  const { data, loading, error } = useFetch((sig) => api.adminUsers({ q: dq, status: 'active' }, sig), [dq]);
+  const items = (data?.items ?? []).filter((u) => u.role !== 'admin');
+  return (
+    <Modal open onClose={onClose} label="Pilih member" neo>
+      <h3>Pilih member</h3>
+      <div className="neo-search"><Search size={15} aria-hidden="true" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari email atau nama…" aria-label="Cari member" autoComplete="off" /></div>
+      {loading && !data && <Loading />}
+      {error && <p className="form-error">{error.message}</p>}
+      {data && items.length === 0 && <EmptyState title="Member tidak ditemukan" hint="Ubah kata kunci pencarian" />}
+      <div className="neo-pick-list">
+        {items.map((u) => (
+          <button type="button" key={u.id} className="neo-pick" onClick={() => onPick(u)}>
+            <span className="lb-avatar">{u.avatar ? <img src={u.avatar} alt="" referrerPolicy="no-referrer" /> : u.name.slice(0, 1).toUpperCase()}</span>
+            <span className="neo-pick-main"><strong>{u.name}</strong><span className="muted small">{u.email}</span></span>
+            <span className={`lb-plan ${planClass(u.plan)}`}>{u.planName.toUpperCase()}</span>
+          </button>
+        ))}
+      </div>
+      {data && data.total > items.length && <p className="muted small">Menampilkan {items.length} dari {fmt(data.total)} member, persempit dengan pencarian</p>}
+      <div className="modal-actions"><button className="btn btn-line" onClick={onClose}>Batal</button></div>
+    </Modal>
+  );
+}
 
 export default function Profile() {
   usePageMeta('Profile');
   const { user, setUser } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const [name, setName] = useState(user?.name ?? '');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -34,6 +60,8 @@ export default function Profile() {
   const [fresh, setFresh] = useState<string | null>(null); // key utuh, hanya ada tepat setelah generate/rotate/custom
   const [show, setShow] = useState(false);
   const [custom, setCustom] = useState('');
+  const [target, setTarget] = useState<AdminUser | null>(null); // null = akun Owner sendiri
+  const [picking, setPicking] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -56,15 +84,20 @@ export default function Profile() {
     setShow(true);
     apiKeyStore.set(key);
   };
-  const rotate = () => {
-    if (data?.active && !window.confirm('Key lama akan dihapus permanen, lanjut?')) return;
+  const rotate = async () => {
+    if (data?.active && !(await confirm({ title: 'Buat ulang API key?', message: 'Key lama akan dihapus permanen dan aplikasi yang memakainya akan ditolak.', confirmLabel: 'Ya, buat ulang', danger: true }))) return;
     void run(async () => { const r = await api.rotateKey(); remember(r.key); toast('API key baru dibuat, salin sekarang', 'success'); retry(); });
   };
-  const saveCustom = (e: FormEvent) => {
+  const saveCustom = async (e: FormEvent) => {
     e.preventDefault();
     const key = custom.trim();
-    if (!CUSTOM_KEY_RE.test(key)) { toast('API key custom 16-100 karakter: huruf, angka, titik, strip, underscore', 'error'); return; }
-    if (data?.active && !window.confirm('Key aktif sebelumnya akan dihapus permanen, lanjut?')) return;
+    if (!CUSTOM_KEY_RE.test(key)) { toast('API key custom 4-100 karakter: huruf, angka, titik, strip, underscore', 'error'); return; }
+    if (target) {
+      if (!(await confirm({ title: 'Buat API key member?', message: <>API key <b>{key}</b> akan langsung aktif untuk <b>{target.name}</b>. Key aktif sebelumnya milik member ini diganti.</>, confirmLabel: 'Buat & aktifkan' }))) return;
+      void run(async () => { await api.adminSetMemberKey(target.id, key); toast(`API key custom aktif untuk ${target.name}`, 'success'); setCustom(''); setTarget(null); });
+      return;
+    }
+    if (data?.active && !(await confirm({ title: 'Ganti API key?', message: 'Key aktif sebelumnya akan dihapus permanen, lanjut?', confirmLabel: 'Ya, ganti', danger: true }))) return;
     void run(async () => { const r = await api.setCustomKey(key); remember(r.key); setCustom(''); toast('API key custom dipakai', 'success'); retry(); });
   };
   const copy = async () => {
@@ -95,10 +128,10 @@ export default function Profile() {
   const unlimited = user.unlimited;
   const pct = d && !unlimited && d.dailyLimit ? Math.min(100, Math.round((d.todayRequests / Math.max(1, d.dailyLimit)) * 100)) : 0;
   const a = data?.active;
-  const masked = a ? `${a.prefix}••••••••${a.last4}` : 'Belum ada API key';
+  const masked = a ? `${a.prefix}••••${a.last4}` : 'Belum ada API key';
   // Key lengkap: yang baru dibuat, atau yang tersimpan di perangkat ini bila cocok dengan key aktif (awalan + 4 akhir).
   const saved = apiKeyStore.get();
-  const fullKey = fresh ?? (a && saved.length >= 16 && saved.startsWith(a.prefix) && saved.endsWith(a.last4) ? saved : null);
+  const fullKey = fresh ?? (a && saved.length >= 4 && saved.startsWith(a.prefix) && saved.endsWith(a.last4) ? saved : null);
 
   return (
     <section className="container section narrow pf-page">
@@ -117,6 +150,8 @@ export default function Profile() {
         <input ref={cameraRef} type="file" accept="image/*" capture="user" hidden onChange={pickPhoto} />
         <input ref={albumRef} type="file" accept="image/*" hidden onChange={pickPhoto} />
       </div>
+
+      {picking && <MemberPicker onClose={() => setPicking(false)} onPick={(u) => { setTarget(u); setPicking(false); }} />}
 
       <Modal open={sheet} onClose={() => setSheet(false)} label="Foto profil">
         <h3>Foto profil</h3>
@@ -145,22 +180,33 @@ export default function Profile() {
         <span className="pf-label">Kunci akses utama{a?.custom ? ' · custom' : ''}</span>
         <div className="pf-key">
           <span>{fullKey && show ? fullKey : masked}</span>
-          {fullKey && <button onClick={() => setShow(!show)} aria-label="Tampilkan atau sembunyikan key">{show ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
-          <button onClick={copy} aria-label="Copy API key"><Copy size={15} /></button>
+          <button type="button" className="pf-key-btn" onClick={copy} aria-label="Copy API key"><Copy size={16} strokeWidth={2.6} /></button>
+          <button type="button" className={`pf-key-btn pf-key-eye${fullKey ? '' : ' is-off'}`} onClick={() => (fullKey ? setShow(!show) : toast('Key lengkap hanya tersedia di perangkat yang membuatnya, buat ulang untuk melihatnya', 'error'))} aria-label={show ? 'Sembunyikan API key' : 'Tampilkan API key'} aria-pressed={show}>
+            {fullKey && show ? <EyeOff size={16} strokeWidth={2.6} /> : <Eye size={16} strokeWidth={2.6} />}
+          </button>
         </div>
+        {a && <p className="pf-created"><Clock size={12} /> Dibuat {fmtDate(a.createdAt)}</p>}
         <p className="muted small pf-note">{a ? '' : <>Belum ada API key, buat di <Link to="/dashboard">Dashboard</Link> · </>}Status: {a ? 'Aktif' : 'Belum dibuat'} · Total digunakan: {fmt(a?.total)} · Pakai lewat header <code>X-API-Key</code></p>
 
-        {user.isOwner && a && (
-          <form className="form pf-custom" onSubmit={saveCustom}>
+        {user.isOwner && (
+          <form className="form pf-custom" onSubmit={(e) => void saveCustom(e)}>
             <label>
-              Custom API Key (khusus Owner)
-              <div className="pf-custom-row">
-                <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="isi bebas, 16-100 karakter" maxLength={100} autoComplete="off" spellCheck={false} />
-                <button type="button" className="btn btn-line btn-sm" onClick={() => setCustom(randomKey())} aria-label="Isi dengan key acak"><Shuffle size={14} /> Acak</button>
+              Custom API Key
+              <div className="neo-choice pf-target" role="radiogroup" aria-label="Untuk siapa">
+                <button type="button" role="radio" aria-checked={!target} className={`neo-chip tone-owner${!target ? ' on' : ''}`} onClick={() => setTarget(null)}><UserRound size={13} /> Akun saya</button>
+                <button type="button" role="radio" aria-checked={Boolean(target)} className={`neo-chip tone-premium${target ? ' on' : ''}`} onClick={() => setPicking(true)}>Member…</button>
               </div>
+              {target && (
+                <span className="pf-target-chip">
+                  <span className="lb-avatar">{target.avatar ? <img src={target.avatar} alt="" referrerPolicy="no-referrer" /> : target.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="pf-target-name"><strong>{target.name}</strong><span className="muted small">{target.email}</span></span>
+                  <button type="button" className="pf-key-btn" onClick={() => setTarget(null)} aria-label="Batalkan pilihan member"><X size={15} strokeWidth={2.8} /></button>
+                </span>
+              )}
+              <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="contoh: Seikaone" maxLength={100} autoComplete="off" spellCheck={false} />
             </label>
-            <p className="muted small">Huruf, angka, titik (.), strip (-), dan underscore (_), bisa diganti kapan saja; key aktif sebelumnya langsung dihapus, key Owner tanpa batas request, jadi pakai isi yang panjang dan sulit ditebak</p>
-            <button className="btn btn-dark" disabled={busy || !CUSTOM_KEY_RE.test(custom.trim())}>Pakai API key ini</button>
+            <p className="muted small">Isi bebas 4-100 karakter: huruf, angka, titik (.), strip (-), dan underscore (_). {target ? 'Key langsung aktif untuk member terpilih dan menggantikan key aktifnya.' : 'Key aktif sebelumnya langsung diganti.'}</p>
+            <button className="btn btn-dark" disabled={busy || !CUSTOM_KEY_RE.test(custom.trim())}>{target ? `Aktifkan untuk ${target.name}` : 'Pakai API key ini'}</button>
           </form>
         )}
       </div>

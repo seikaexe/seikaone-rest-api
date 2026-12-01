@@ -6,6 +6,7 @@ import { MaintenanceScreen } from './components/MaintenanceScreen';
 import { Footer } from './components/Footer';
 import { RequireAuth } from './components/RequireAuth';
 import { Reveal } from './components/Reveal';
+import { WelcomePopup } from './components/WelcomePopup';
 import { useAuth } from './context/AuthContext';
 import { api } from './services/api';
 import type { SiteSettings } from './types';
@@ -71,6 +72,7 @@ export default function App() {
           </div>
         </Reveal>
       )}
+      <WelcomePopup />
       <a href="#main" className="skip">Lewati ke konten</a>
       <Shell />
       <main id="main">

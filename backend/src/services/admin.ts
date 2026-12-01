@@ -55,7 +55,17 @@ export function overview() {
   }
   const pending = db.orders.filter((o) => o.status === 'pending' && Date.parse(o.expiresAt) > Date.now());
 
+  // Leaderboard member berdasarkan total nominal transaksi lunas (Owner tidak dihitung).
+  const spentBy = new Map<string, { spent: number; orders: number }>();
+  for (const o of paid) { const e = spentBy.get(o.userId) ?? { spent: 0, orders: 0 }; e.spent += o.amount; e.orders++; spentBy.set(o.userId, e); }
+  const topMembers = db.users
+    .filter((u) => u.role !== 'admin' && spentBy.has(u.id))
+    .map((u) => ({ id: u.id, name: u.name, avatar: u.avatar ?? null, plan: quotaFor(u).plan.id, planName: quotaFor(u).plan.name, ...(spentBy.get(u.id) as { spent: number; orders: number }) }))
+    .sort((a, b) => b.spent - a.spent || b.orders - a.orders)
+    .slice(0, 10);
+
   return {
+    topMembers,
     users: { total: db.users.length, verified, banned, newToday, last7: new7, activePaid, byPlan },
     finance: {
       ...revenue,

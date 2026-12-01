@@ -87,7 +87,7 @@ test('custom API key: hanya Owner, validasi, bisa diganti kapan saja, key lama d
   const r1 = keys.setCustomKey(owner, a);
   assert.equal(r1.key, a);
   assert.equal(r1.record.custom, true);
-  assert.equal(r1.record.prefix, 'owne');
+  assert.equal(r1.record.prefix, 'ow');
   assert.equal(keys.findActiveByRaw(a)!.id, r1.record.id);
   const b = 'Owner.Custom_Key-0002';
   const r2 = keys.setCustomKey(owner, b);
@@ -96,11 +96,24 @@ test('custom API key: hanya Owner, validasi, bisa diganti kapan saja, key lama d
   // mengulang key yang sama tetap berhasil
   assert.equal(keys.setCustomKey(owner, b).key, b);
   assert.equal(keys.findActiveByRaw(b)!.userId, owner.id);
-  for (const bad of ['pendek', 'ada spasi di dalam key ini', 'a'.repeat(101), 'key-dengan-simbol-aneh-!!!', '', null]) {
+  for (const bad of ['abc', 'ada spasi di dalam key ini', 'a'.repeat(101), 'key-dengan-simbol-aneh-!!!', '', null]) {
     assert.throws(() => keys.setCustomKey(owner, bad), (e: any) => e.code === 'VALIDATION_ERROR', String(bad));
   }
   const biasa = await users.register({ email: 'nonowner@example.com', password: 'rahasia123' });
   assert.throws(() => keys.setCustomKey(biasa, 'custom-key-untuk-biasa-1'), (e: any) => e.code === 'FORBIDDEN');
+});
+
+test('custom API key pendek ("Seikaone") sah, dan Owner bisa membuatkannya untuk member (otomatis aktif)', async () => {
+  const owner = google('boss@example.com');
+  const member = await users.register({ email: 'member-custom@example.com', password: 'rahasia123' });
+  keys.createKey(member, 'lama');
+  const r = keys.setCustomKeyForMember(owner, member.id, 'Seikaone');
+  assert.equal(r.key, 'Seikaone');
+  assert.equal(keys.findActiveByRaw('Seikaone')!.userId, member.id);
+  assert.equal(keys.listKeys(member.id).length, 1, 'key lama member diganti');
+  assert.throws(() => keys.setCustomKeyForMember(member, member.id, 'Seikaone2'), (e: any) => e.code === 'FORBIDDEN');
+  assert.throws(() => keys.setCustomKeyForMember(owner, 'tidak-ada', 'Seikaone3'), (e: any) => e.code === 'NOT_FOUND');
+  assert.throws(() => keys.setCustomKey(owner, 'Seikaone'), (e: any) => e.code === 'KEY_TAKEN');
 });
 
 test('custom API key tidak boleh bentrok dengan key aktif milik akun lain', async () => {

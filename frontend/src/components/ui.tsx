@@ -52,3 +52,9 @@ export function Loading({ label = 'Memuat…' }: { label?: string }) {
 
 export const fmt = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('id-ID'));
 export const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+
+/** Kelas warna badge role: owner oren, free merah, premium biru muda, enterprise royal amethyst. */
+export const planClass = (plan: string) => {
+  const id = plan.toLowerCase();
+  return id === 'owner' || id === 'free' || id === 'premium' || id === 'enterprise' ? id : 'premium';
+};

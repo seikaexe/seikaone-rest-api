@@ -76,6 +76,7 @@ api.get('/admin/overview', requireSession, requireAdmin, adm.overview);
 api.get('/admin/users', requireSession, requireAdmin, adm.users);
 api.patch('/admin/users/:id', requireSession, requireAdmin, adm.updateUser);
 api.delete('/admin/users/:id', requireSession, requireAdmin, adm.deleteUser);
+api.put('/admin/users/:id/apikey', requireSession, requireAdmin, a.apiKeyCustomForMember); // Owner: API key custom untuk member
 api.get('/admin/orders', requireSession, requireAdmin, adm.orders);
 api.get('/admin/feedback-list', requireSession, requireAdmin, adm.feedback);
 api.delete('/admin/feedback/:id', requireSession, requireAdmin, a.adminFeedbackDelete);

@@ -8,7 +8,7 @@ import { signToken } from '../services/auth.ts';
 import * as users from '../services/users.ts';
 import * as otp from '../services/otp.ts';
 import { feedbackMail, mailConfigured, sendMail } from '../services/mailer.ts';
-import { createKey, listKeys, revokeKey, rotateKey, setCustomKey } from '../services/keys.ts';
+import { createKey, listKeys, revokeKey, rotateKey, setCustomKey, setCustomKeyForMember } from '../services/keys.ts';
 import { allPlans, quotaFor, setPlanPrices, EDITABLE_PERIODS, MIN_PRICE, MAX_PRICE } from '../services/plans.ts';
 import type { FeedbackItem, User } from '../types.ts';
 import { dayKey, ensureUsage, last30DaysCount, nextResetAt, todayCount, trafficLast24h } from '../services/usage.ts';
@@ -77,6 +77,12 @@ export const apiKeyRotate = (req: Request, res: Response) => res.status(201).jso
 // Khusus Owner: pakai API key buatan sendiri (bebas isi, boleh diganti kapan saja).
 const customKeySchema = z.object({ key: z.string().trim().min(1, 'API key wajib diisi').max(200) }).strict();
 export const apiKeyCustom = (req: Request, res: Response) => res.status(201).json(setCustomKey(currentUser(req), parse(customKeySchema, req.body).key));
+
+export const apiKeyCustomForMember = (req: Request, res: Response) => {
+  const { key } = parse(customKeySchema, req.body);
+  const { record } = setCustomKeyForMember(currentUser(req), req.params.id as string, key);
+  res.status(201).json({ ok: true, record }); // key tidak dikembalikan: sudah diketahui Owner
+};
 
 export const keysRevoke = (req: Request, res: Response) => { revokeKey(currentUser(req).id, req.params.id); res.json({ ok: true, deleted: true }); };
 

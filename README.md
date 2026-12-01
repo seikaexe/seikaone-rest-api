@@ -150,7 +150,7 @@ npx vercel@latest --prod
 
 
 ## Owner
-Akun dengan email di `ADMIN_EMAILS` yang login lewat Google adalah **Owner**: centang biru di profil, menu, dan leaderboard; request unlimited permanen (tanpa limit harian, per menit, maupun limit per-IP saat memakai API key Owner); dan boleh memakai **API key custom** (Profile -> API Key Management, 16-100 karakter, bisa diganti kapan saja, key lama otomatis dicabut). Karena key Owner bebas kuota, pakai isi yang panjang dan sulit ditebak.
+Akun dengan email di `ADMIN_EMAILS` yang login lewat Google adalah **Owner**: centang biru di profil, menu, dan leaderboard; request unlimited permanen (tanpa limit harian, per menit, maupun limit per-IP saat memakai API key Owner); dan boleh memakai **API key custom** (Profile -> API Key Management, 4-100 karakter, misalnya `Seikaone`, bisa diganti kapan saja, key lama otomatis dicabut). Owner juga bisa memilih member dan membuatkan API key custom yang langsung aktif. Karena key Owner bebas kuota, pakai isi yang sulit ditebak.
 
 Menu **OWNER** di drawer hanya muncul untuk Owner:
 

@@ -28,9 +28,9 @@ export function createKey(user: User, label: string) {
   const { maxKeys: max, plan } = quotaFor(user);
   const active = db.keys.filter((k) => k.userId === user.id && !k.revokedAt).length;
   if (active >= max) throw new AppError(409, 'KEY_LIMIT', `Batas ${max} API key aktif untuk paket ${plan.name} sudah tercapai`);
-  const raw = `sk_${randomBytes(32).toString('base64url')}`;
+  const raw = `sk_${randomBytes(12).toString('base64url')}`; // 19 karakter, cukup pendek tapi tetap 96 bit acak
   const rec: ApiKeyRecord = {
-    id: randomUUID(), userId: user.id, label, prefix: raw.slice(0, 14), last4: raw.slice(-4),
+    id: randomUUID(), userId: user.id, label, prefix: raw.slice(0, 6), last4: raw.slice(-4),
     hash: sha256(raw), createdAt: new Date().toISOString(), lastUsedAt: null, revokedAt: null, total: 0,
   };
   db.keys.push(rec);
@@ -49,7 +49,7 @@ export function revokeKey(userId: string, id: string) {
 }
 
 export function findActiveByRaw(raw: unknown): ApiKeyRecord | null {
-  if (typeof raw !== 'string' || raw.length < 16 || raw.length > 200) return null;
+  if (typeof raw !== 'string' || raw.length < MIN_KEY_LEN || raw.length > 200) return null;
   const h = sha256(raw);
   return getDb().keys.find((k) => k.hash === h && !k.revokedAt) ?? null;
 }
@@ -63,30 +63,44 @@ export function rotateKey(user: User) {
   return createKey(user, 'Default');
 }
 
-// Custom API key: khusus Owner. Owner bebas menentukan isi key dan boleh menggantinya kapan saja;
-// key aktif sebelumnya langsung dihapus. Hanya hash SHA-256 yang disimpan. Karena key Owner bebas kuota,
-// panjang minimum 16 karakter (huruf, angka, titik, strip, underscore) agar tidak mudah ditebak.
-const CUSTOM_KEY_RE = /^[A-Za-z0-9_.-]{16,100}$/;
+// Custom API key: khusus Owner. Owner bebas menentukan isi key (misal "Seikaone"), untuk akunnya sendiri
+// maupun untuk member. Key langsung aktif dan menggantikan key aktif milik akun tujuan. Hanya hash SHA-256 yang disimpan.
+// Isi key: 4-100 karakter (huruf, angka, titik, strip, underscore).
+const MIN_KEY_LEN = 4;
+const CUSTOM_KEY_RE = /^[A-Za-z0-9_.-]{4,100}$/;
 export const isValidCustomKey = (raw: unknown): raw is string => typeof raw === 'string' && CUSTOM_KEY_RE.test(raw);
 
-export function setCustomKey(user: User, raw: unknown) {
-  if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'Custom API key khusus Owner');
-  if (!isValidCustomKey(raw)) {
-    throw new AppError(400, 'VALIDATION_ERROR', 'API key custom 16-100 karakter, hanya huruf, angka, titik (.), strip (-), dan underscore (_)');
-  }
+function assignCustomKey(target: User, raw: string) {
   const db = getDb();
   const hash = sha256(raw);
-  if (db.keys.some((k) => k.hash === hash && !k.revokedAt && k.userId !== user.id)) {
-    throw new AppError(409, 'KEY_TAKEN', 'API key itu tidak bisa dipakai, pilih isi yang lain');
+  if (db.keys.some((k) => k.hash === hash && !k.revokedAt && k.userId !== target.id)) {
+    throw new AppError(409, 'KEY_TAKEN', 'API key itu sudah dipakai akun lain, pilih isi yang lain');
   }
-  const now = new Date().toISOString();
-  db.keys = db.keys.filter((k) => k.userId !== user.id);
+  db.keys = db.keys.filter((k) => k.userId !== target.id);
   // Prefix/last4 pendek agar key tidak bocor lewat tampilan ber-mask.
   const rec: ApiKeyRecord = {
-    id: randomUUID(), userId: user.id, label: 'Custom', prefix: raw.slice(0, 4), last4: raw.slice(-4), custom: true,
-    hash, createdAt: now, lastUsedAt: null, revokedAt: null, total: 0,
+    id: randomUUID(), userId: target.id, label: 'Custom', prefix: raw.slice(0, 2), last4: raw.slice(-2), custom: true,
+    hash, createdAt: new Date().toISOString(), lastUsedAt: null, revokedAt: null, total: 0,
   };
   db.keys.push(rec);
   save();
   return { key: raw, record: publicKey(rec) };
+}
+
+const CUSTOM_KEY_MSG = 'API key custom 4-100 karakter, hanya huruf, angka, titik (.), strip (-), dan underscore (_)';
+
+export function setCustomKey(user: User, raw: unknown) {
+  if (user.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'Custom API key khusus Owner');
+  if (!isValidCustomKey(raw)) throw new AppError(400, 'VALIDATION_ERROR', CUSTOM_KEY_MSG);
+  return assignCustomKey(user, raw);
+}
+
+// Owner membuatkan API key custom untuk member; otomatis aktif.
+export function setCustomKeyForMember(actor: User, memberId: string, raw: unknown) {
+  if (actor.role !== 'admin') throw new AppError(403, 'FORBIDDEN', 'Custom API key khusus Owner');
+  if (!isValidCustomKey(raw)) throw new AppError(400, 'VALIDATION_ERROR', CUSTOM_KEY_MSG);
+  const member = getDb().users.find((u) => u.id === memberId);
+  if (!member) throw new AppError(404, 'NOT_FOUND', 'Member tidak ditemukan');
+  if (member.banned) throw new AppError(400, 'FORBIDDEN_TARGET', 'Member sedang diblokir');
+  return assignCustomKey(member, raw);
 }

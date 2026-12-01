@@ -7,3 +7,7 @@ const raw = (() => {
 
 export const API_URL = raw.startsWith('http') ? raw : `${window.location.origin}${raw}`;
 export const SITE_URL = new URL(API_URL).origin;
+
+// Tautan komunitas untuk popup sambutan. Atur lewat VITE_CHANNEL_URL / VITE_GROUP_URL saat build.
+export const CHANNEL_URL = ((import.meta.env.VITE_CHANNEL_URL as string | undefined) || '').trim();
+export const GROUP_URL = ((import.meta.env.VITE_GROUP_URL as string | undefined) || '').trim();

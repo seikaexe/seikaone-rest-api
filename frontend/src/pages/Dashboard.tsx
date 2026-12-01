@@ -1,12 +1,13 @@
 import { API_URL } from '../config';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, BookOpen, Check, Copy, CreditCard, Gauge, KeyRound, Layers, Plus, RefreshCw, ScrollText, Trash2, Code2, Link2, Eye, EyeOff } from 'lucide-react';
+import { Activity, BookOpen, Check, Copy, CreditCard, Gauge, KeyRound, Layers, Plus, RefreshCw, ScrollText, Trash2, Code2, Link2, Eye, EyeOff, Clock } from 'lucide-react';
 import { api, apiKeyStore } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
+import { useConfirm } from '../components/Confirm';
 import { TrafficChart } from '../components/TrafficChart';
 import { ErrorState, EmptyState, Loading, PageHead, StatCard, fmt, fmtDate } from '../components/ui';
 import type { KeyRecord } from '../types';
@@ -14,6 +15,7 @@ import type { KeyRecord } from '../types';
 export default function Dashboard() {
   usePageMeta('Dashboard', 'Ringkasan pemakaian dan manajemen API key');
   const toast = useToast();
+  const confirm = useConfirm();
   const dash = useFetch((s) => api.dashboard(s), [], { refreshMs: 5000 });
   const keys = useFetch((s) => api.keys(s));
   const [open, setOpen] = useState(false);
@@ -24,6 +26,7 @@ export default function Dashboard() {
   const [showKeys, setShowKeys] = useState(false);
   const [selId, setSelId] = useState<string | null>(null);
   const [revealSel, setRevealSel] = useState(false);
+  const [shown, setShown] = useState<Record<string, boolean>>({});
 
   const refresh = useCallback(() => { dash.retry(); keys.retry(); }, [dash, keys]);
   const close = useCallback(() => { setOpen(false); setCreated(null); setLabel(''); setCopied(false); }, []);
@@ -45,7 +48,7 @@ export default function Dashboard() {
   };
 
   const revoke = async (id: string, name: string, prefix: string, last4: string) => {
-    if (!window.confirm(`Hapus API key "${name}" secara permanen? Aplikasi yang memakainya akan langsung ditolak`)) return;
+    if (!(await confirm({ title: 'Hapus API key?', message: <>API key <b>{name}</b> akan dihapus permanen. Aplikasi yang memakainya akan langsung ditolak.</>, confirmLabel: 'Ya, hapus', danger: true }))) return;
     try {
       const saved = apiKeyStore.get();
       await api.deleteKey(id);
@@ -62,8 +65,12 @@ export default function Dashboard() {
   const sel: KeyRecord | null = list.find((k) => k.id === selId) ?? null;
   // Key lengkap hanya ada di perangkat yang membuatnya (server cuma menyimpan hash).
   const savedKey = apiKeyStore.get();
-  const fullKeyOf = (k: KeyRecord) => (savedKey.length >= 16 && savedKey.startsWith(k.prefix) && savedKey.endsWith(k.last4) ? savedKey : null);
+  const fullKeyOf = (k: KeyRecord) => (savedKey.length >= 4 && savedKey.startsWith(k.prefix) && savedKey.endsWith(k.last4) ? savedKey : null);
   const openKey = (k: KeyRecord) => { setRevealSel(false); setSelId(k.id); };
+  const toggleRow = (k: KeyRecord) => {
+    if (!fullKeyOf(k)) { toast('Key lengkap hanya tersimpan di perangkat yang membuatnya', 'error'); return; }
+    setShown((m) => ({ ...m, [k.id]: !m[k.id] }));
+  };
 
   return (
     <section className="container section dashboard-page">
@@ -116,17 +123,26 @@ export default function Dashboard() {
         {keys.data && list.length === 0 && <EmptyState title="Belum ada API key" hint="Buat key pertama untuk mulai memanggil API" />}
         {list.length > 0 && (
           <div className="row-list">
-            {list.map((k) => (
-              <button type="button" key={k.id} className={`row-card${k.revokedAt ? ' is-dim' : ''}`} onClick={() => openKey(k)} aria-label={`Lihat detail API key ${k.label}`}>
-                <span className="row-icon"><KeyRound size={16} /></span>
-                <span className="row-main">
-                  <span className="row-title"><strong>{k.label}</strong>{k.custom && <span className="badge">custom</span>}{k.revokedAt && <span className="badge badge-off">nonaktif</span>}</span>
-                  <code className="row-code">{k.prefix}••••••••{k.last4}</code>
-                  <span className="muted small">{fmt(k.total)} request · terakhir dipakai {fmtDate(k.lastUsedAt)}</span>
-                </span>
-                <span className="row-open">Lihat detail</span>
-              </button>
-            ))}
+            {list.map((k) => {
+              const full = fullKeyOf(k);
+              const open = Boolean(full && shown[k.id]);
+              return (
+                <div key={k.id} className={`key-row${k.revokedAt ? ' is-dim' : ''}`}>
+                  <button type="button" className="key-row-main" onClick={() => openKey(k)} aria-label={`Lihat detail API key ${k.label}`}>
+                    <span className="key-row-icon"><KeyRound size={16} strokeWidth={2.6} /></span>
+                    <span className="key-row-body">
+                      <span className="row-title"><strong>{k.label}</strong>{k.custom && <span className="key-tag">custom</span>}{k.revokedAt && <span className="key-tag off">nonaktif</span>}</span>
+                      <code className="key-code">{open ? full : `${k.prefix}••••${k.last4}`}</code>
+                      <span className="key-meta"><Clock size={11} /> Dibuat {fmtDate(k.createdAt)}</span>
+                      <span className="key-meta">{fmt(k.total)} request · terakhir dipakai {fmtDate(k.lastUsedAt)}</span>
+                    </span>
+                  </button>
+                  <button type="button" className={`key-eye${full ? '' : ' is-off'}`} onClick={() => toggleRow(k)} aria-label={open ? 'Sembunyikan API key' : 'Tampilkan API key'} aria-pressed={open}>
+                    {open ? <EyeOff size={18} strokeWidth={2.6} /> : <Eye size={18} strokeWidth={2.6} />}
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -143,7 +159,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      <Modal open={!!sel} onClose={() => setSelId(null)} label={sel ? `Detail API key ${sel.label}` : 'Detail API key'}>
+      <Modal open={!!sel} onClose={() => setSelId(null)} label={sel ? `Detail API key ${sel.label}` : 'Detail API key'} neo>
         {sel && (() => {
           const full = fullKeyOf(sel);
           return (
@@ -152,7 +168,12 @@ export default function Dashboard() {
                 <span className="row-icon lg"><KeyRound size={20} /></span>
                 <div><strong>{sel.label}</strong><div className="muted small">{sel.revokedAt ? 'Nonaktif' : 'Aktif'}{sel.custom ? ' · custom' : ''}</div></div>
               </div>
-              <code className="secret">{full && revealSel ? full : `${sel.prefix}••••••••${sel.last4}`}</code>
+              <div className="secret-row">
+                <code className="secret">{full && revealSel ? full : `${sel.prefix}••••${sel.last4}`}</code>
+                <button type="button" className={`key-eye${full ? '' : ' is-off'}`} onClick={() => (full ? setRevealSel((v) => !v) : toast('Key lengkap hanya tersimpan di perangkat yang membuatnya', 'error'))} aria-label={revealSel ? 'Sembunyikan API key' : 'Tampilkan API key'}>
+                  {full && revealSel ? <EyeOff size={18} strokeWidth={2.6} /> : <Eye size={18} strokeWidth={2.6} />}
+                </button>
+              </div>
               <dl className="kv small">
                 <div><dt>Total request</dt><dd>{fmt(sel.total)}</dd></div>
                 <div><dt>Terakhir dipakai</dt><dd>{fmtDate(sel.lastUsedAt)}</dd></div>
@@ -160,7 +181,6 @@ export default function Dashboard() {
               </dl>
               {!full && !sel.revokedAt && <p className="muted small">Key lengkap hanya tersimpan di perangkat yang membuatnya. Buat key baru bila ingin menyalinnya di sini.</p>}
               <div className="row-modal-actions">
-                {full && <button className="btn btn-line" onClick={() => setRevealSel((v) => !v)}>{revealSel ? <EyeOff size={14} /> : <Eye size={14} />} {revealSel ? 'Sembunyikan' : 'Tampilkan'}</button>}
                 {full && <button className="btn btn-line" onClick={() => copy(full, 'API key disalin')}><Copy size={14} /> Salin</button>}
                 {!sel.revokedAt && <button className="btn btn-danger" onClick={() => revoke(sel.id, sel.label, sel.prefix, sel.last4)}><Trash2 size={14} /> Hapus</button>}
               </div>
@@ -170,16 +190,17 @@ export default function Dashboard() {
         })()}
       </Modal>
 
-      <Modal open={open} onClose={close} label="Buat API key">
+      <Modal open={open} onClose={close} label="Buat API key" neo>
         {created ? (
           <>
             <h3>API key dibuat</h3>
             <p className="muted small">Salin sekarang, key tersimpan di perangkat ini, kamu bisa melihat atau menyembunyikannya dari Profile dan Dashboard</p>
-            <code className="secret">{showKeys ? created : '••••••••••••••••••••••••'}</code>
-            <button className="btn btn-line btn-sm" type="button" onClick={() => setShowKeys((v) => !v)}>
-              {showKeys ? <EyeOff size={14} /> : <Eye size={14} />}
-              {showKeys ? 'Sembunyikan' : 'Tampilkan'}
-            </button>
+            <div className="secret-row">
+              <code className="secret">{showKeys ? created : '••••••••••••••••'}</code>
+              <button className="key-eye" type="button" onClick={() => setShowKeys((v) => !v)} aria-label={showKeys ? 'Sembunyikan API key' : 'Tampilkan API key'}>
+                {showKeys ? <EyeOff size={18} strokeWidth={2.6} /> : <Eye size={18} strokeWidth={2.6} />}
+              </button>
+            </div>
             <div className="modal-actions">
               <button className="btn btn-dark" onClick={async () => setCopied(await copy(created, 'API key disalin'))}><Copy size={14} /> {copied ? 'Tersalin' : 'Copy'}</button>
               <button className="btn btn-line" onClick={close}>Selesai</button>

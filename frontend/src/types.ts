@@ -144,7 +144,9 @@ export interface CustomEndpointTestResult {
 }
 
 // ---- Dashboard admin (khusus Owner) ----
+export interface TopMember { id: string; name: string; avatar: string | null; plan: string; planName: string; spent: number; orders: number }
 export interface AdminOverview {
+  topMembers: TopMember[];
   users: { total: number; verified: number; banned: number; newToday: number; last7: number; activePaid: number; byPlan: Record<string, number> };
   finance: {
     total: number; today: number; last7: number; last30: number; fees: number; paidOrders: number; avgOrder: number;

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Ban, Banknote, CheckCircle2, Clock, MessageSquare, Search, ShieldCheck, Trash2, TrendingUp, UserCheck, Users, Zap } from 'lucide-react';
+import { Ban, Banknote, CheckCircle2, Clock, Crown, MessageSquare, Search, ShieldCheck, Trash2, TrendingUp, UserCheck, Users, Zap } from 'lucide-react';
 import { api } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
+import { useConfirm } from '../components/Confirm';
+import { NeoChoice } from '../components/NeoChoice';
 import { Pagination } from '../components/Pagination';
-import { EmptyState, ErrorState, Loading, PageHead, StatCard, fmt, fmtDate } from '../components/ui';
+import { EmptyState, ErrorState, Loading, PageHead, StatCard, fmt, fmtDate, planClass } from '../components/ui';
 import type { AdminOrder, AdminOverview, AdminUser, OrderStatus } from '../types';
 import '../styles/admin.css';
 
@@ -21,7 +23,6 @@ const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
 
 const idr = (n: number | null | undefined) => (n == null ? '—' : `Rp${Math.round(n).toLocaleString('id-ID')}`);
 const dayLabel = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-const planClass = (plan: string) => (plan === 'owner' ? 'owner' : plan === 'free' ? 'free' : 'paid');
 const STATUS_LABEL: Record<OrderStatus, string> = { paid: 'Lunas', pending: 'Menunggu', expired: 'Kedaluwarsa', cancelled: 'Dibatalkan' };
 const STATUS_CLASS: Record<OrderStatus, string> = { paid: 'badge-ok', pending: 'badge-maintenance', expired: 'badge-err', cancelled: 'badge-err' };
 
@@ -51,7 +52,7 @@ const compact = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1).r
 
 function Overview({ data }: { data: AdminOverview }) {
   const { users, finance, usage, series } = data;
-  const plans = Object.entries(users.byPlan).sort((a, b) => b[1] - a[1]);
+  const top = data.topMembers ?? [];
   return (
     <>
       <div className="grid-2 ad-grid">
@@ -76,12 +77,19 @@ function Overview({ data }: { data: AdminOverview }) {
 
       <div className="ad-two">
         <div className="card block">
-          <div className="block-head"><h3>Member per paket</h3></div>
-          <ul className="ad-list">
-            {plans.map(([id, n]) => (
-              <li key={id}><span className={`lb-plan ${planClass(id)}`}>{id.toUpperCase()}</span><span className="ad-list-n">{fmt(n)}</span></li>
-            ))}
-          </ul>
+          <div className="block-head"><h3><Crown size={14} aria-hidden="true" /> Top member</h3><span className="muted small">nominal transaksi</span></div>
+          {top.length === 0 ? <p className="muted small">Belum ada transaksi lunas</p> : (
+            <ol className="tm-list">
+              {top.map((m, i) => (
+                <li key={m.id} className={`tm-item tm-${i + 1}`}>
+                  <span className="tm-rank">{i + 1}</span>
+                  <span className="lb-avatar">{m.avatar ? <img src={m.avatar} alt="" referrerPolicy="no-referrer" /> : m.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="tm-main"><strong>{m.name}</strong><span className="tm-sub"><span className={`lb-plan ${planClass(m.plan)}`}>{m.planName.toUpperCase()}</span><span className="muted small">{fmt(m.orders)} pesanan</span></span></span>
+                  <span className="tm-amount">{idr(m.spent)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
         <div className="card block">
           <div className="block-head"><h3>Pemasukan per paket</h3></div>
@@ -100,6 +108,7 @@ function Overview({ data }: { data: AdminOverview }) {
 
 function MemberModal({ user, plans, onClose, onChanged }: { user: AdminUser; plans: { id: string; name: string }[]; onClose: () => void; onChanged: () => void }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [plan, setPlan] = useState(user.plan === 'owner' ? 'free' : user.plan);
   const [days, setDays] = useState('');
   const [busy, setBusy] = useState(false);
@@ -119,7 +128,7 @@ function MemberModal({ user, plans, onClose, onChanged }: { user: AdminUser; pla
   };
 
   return (
-    <Modal open onClose={onClose} label={`Kelola ${user.email}`}>
+    <Modal open onClose={onClose} label={`Kelola ${user.email}`} neo>
       <div className="ad-modal-head">
         <span className="lb-avatar">{user.avatar ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" /> : user.name.slice(0, 1).toUpperCase()}</span>
         <div><strong>{user.name}</strong><div className="muted small ad-mono">{user.email}</div></div>
@@ -134,12 +143,10 @@ function MemberModal({ user, plans, onClose, onChanged }: { user: AdminUser; pla
       </dl>
       {isOwner ? <p className="muted small">Akun Owner tidak bisa diubah dari dashboard ini.</p> : (
         <>
-          <div className="ad-field-row">
-            <label>Paket
-              <select value={plan} onChange={(e) => setPlan(e.target.value)}>
-                {plans.filter((p) => p.id !== 'owner').map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            </label>
+          <div className="ad-field-stack">
+            <div className="ad-field-label">Paket
+              <NeoChoice label="Pilih paket" value={plan} onChange={setPlan} options={plans.filter((p) => p.id !== 'owner').map((p) => ({ id: p.id, label: p.name, tone: planClass(p.id) }))} />
+            </div>
             <label>Masa aktif (hari)
               <input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} placeholder="Kosong = permanen" disabled={plan === 'free'} />
             </label>
@@ -149,7 +156,7 @@ function MemberModal({ user, plans, onClose, onChanged }: { user: AdminUser; pla
             <button className="btn btn-line" disabled={busy} onClick={() => run(() => api.adminUpdateUser(user.id, { banned: !user.banned }), user.banned ? 'Akun diaktifkan kembali' : 'Akun diblokir')}>
               <Ban size={14} /> {user.banned ? 'Aktifkan kembali' : 'Blokir akun'}
             </button>
-            <button className="btn btn-danger" disabled={busy} onClick={() => { if (window.confirm(`Hapus ${user.email} beserta API key dan lognya? Tindakan ini tidak bisa dibatalkan.`)) void run(() => api.adminDeleteUser(user.id), 'Member dihapus'); }}>
+            <button className="btn btn-danger" disabled={busy} onClick={async () => { if (await confirm({ title: 'Hapus akun member?', message: <><b>{user.email}</b> beserta API key dan lognya akan dihapus permanen. Tindakan ini tidak bisa dibatalkan.</>, confirmLabel: 'Ya, hapus akun', danger: true })) void run(() => api.adminDeleteUser(user.id), 'Member dihapus'); }}>
               <Trash2 size={14} /> Hapus
             </button>
           </div>
@@ -278,6 +285,7 @@ function FbAvatar({ name, src, large = false }: { name: string; src?: string; la
 
 function FeedbackList() {
   const toast = useToast();
+  const confirm = useConfirm();
   const { data, error, loading, retry } = useFetch((s) => api.adminFeedback(s), [], { refreshMs: 10000 });
   const [selId, setSelId] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -287,7 +295,7 @@ function FeedbackList() {
   const sel = data.feedback.find((f) => f.id === selId) ?? null;
   const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
   const remove = async (id: number) => {
-    if (!window.confirm('Hapus feedback ini?')) return;
+    if (!(await confirm({ title: 'Hapus feedback?', message: 'Feedback ini akan dihapus permanen.', confirmLabel: 'Ya, hapus', danger: true }))) return;
     setRemoving(true);
     try { await api.adminDeleteFeedback(id); toast('Feedback dihapus', 'success'); setSelId(null); retry(); }
     catch (e) { toast((e as Error).message, 'error'); }

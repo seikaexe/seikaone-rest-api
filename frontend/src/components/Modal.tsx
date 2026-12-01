@@ -9,9 +9,11 @@ interface ModalProps {
   /** false = tap di luar modal tidak menutup (dipakai form panjang agar ketikan tidak hilang). */
   closeOnBackdrop?: boolean;
   wide?: boolean;
+  /** Tampilan neobrutalism: border tebal, bayangan keras, tombol timbul. */
+  neo?: boolean;
 }
 
-export function Modal({ open, onClose, label, children, closeOnBackdrop = true, wide = false }: ModalProps) {
+export function Modal({ open, onClose, label, children, closeOnBackdrop = true, wide = false, neo = false }: ModalProps) {
   const ref = useRef<HTMLDivElement>(null);
   // Simpan onClose terbaru di ref. Sebelumnya `onClose` ada di dependensi efek: pemanggil yang memberi
   // `() => setOpen(false)` membuat efek berjalan ulang di SETIAP ketikan, fokus dikembalikan ke tombol lalu
@@ -41,7 +43,7 @@ export function Modal({ open, onClose, label, children, closeOnBackdrop = true, 
   // position:fixed menempel ke kartu itu, bukan ke layar), jadi selalu tepat di tengah layar dan bisa di-scroll.
   return createPortal(
     <div className="modal-back" onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && onClose()}>
-      <div className={`modal glass${wide ? ' modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={label} ref={ref} tabIndex={-1}>{children}</div>
+      <div className={`modal glass${wide ? ' modal-wide' : ''}${neo ? ' modal-neo' : ''}`} role="dialog" aria-modal="true" aria-label={label} ref={ref} tabIndex={-1}>{children}</div>
     </div>,
     document.body,
   );

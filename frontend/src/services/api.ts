@@ -153,6 +153,7 @@ export const api = {
   },
   adminUpdateUser: (id: string, patch: { plan?: string; days?: number | null; banned?: boolean }) => post<{ user: AdminUser }>(`/admin/users/${encodeURIComponent(id)}`, patch, 'PATCH'),
   adminDeleteUser: (id: string) => request<{ id: string }>(`/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  adminSetMemberKey: (id: string, key: string) => post<{ ok: true; record: KeyRecord }>(`/admin/users/${encodeURIComponent(id)}/apikey`, { key }, 'PUT'),
   adminOrders: (p: { status?: string; q?: string; page?: number }, s?: AbortSignal) => {
     const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString();
     return request<AdminOrdersPayload>(`/admin/orders${qs ? `?${qs}` : ''}`, {}, s);
