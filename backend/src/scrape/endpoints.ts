@@ -23,13 +23,17 @@ const platforms = [
 ] as const;
 
 export const scrapeEndpoints: ScrapeEndpoint[] = [
-  { category: 'downloader', categoryName: 'Downloader', module: 'aio', handler: 'aio', method: 'GET', path: '/v1/tiktok/downloader',
+  { category: 'aio', categoryName: 'AIO', module: 'ytDlp', handler: 'ytDlp', method: 'GET', path: '/aio/downloader',
+    description: 'url (wajib): URL publik dari platform yang didukung yt-dlp; deteksi platform otomatis',
+    params: [{ name: 'url', in: 'query', required: true, type: 'string', placeholder: 'https://...' }],
+    sample: { success: true, extractor: 'Youtube', title: '...', formats: [] } },
+  { category: 'downloader', categoryName: 'Downloader', module: 'aio', handler: 'aio', method: 'GET', path: '/tiktok/downloader',
     description: 'url (wajib): tautan konten TikTok yang akan diproses',
     params: [{ name: 'url', in: 'query', required: true, type: 'string', placeholder: URL_EX }],
     sample: { success: true, platform: 'TikTok', title: '...', formats: [] } },
   ...platforms.map(([slug, name, description]) => ({
     category: 'downloader', categoryName: 'Downloader', module: 'aio', handler: 'aio', method: 'GET' as const,
-    path: `/v1/${slug}/downloader`, description: `url (wajib): ${description}`,
+    path: `/${slug}/downloader`, description: `url (wajib): ${description}`,
     params: [{ name: 'url', in: 'query' as const, required: true, type: 'string', placeholder: `https://...` }],
     sample: { success: true, platform: name, title: '...', formats: [] },
   })),

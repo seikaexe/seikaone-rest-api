@@ -14,7 +14,7 @@ const resStub = () => {
 };
 
 test('validasi path: path cadangan ditolak dan path /api/<nama> diterima', () => {
-  assert.throws(() => ce.createCustomEndpoint({ categoryName: 'Tes', method: 'GET', path: '/v1/hack', mode: 'static', response: {} }), (e: any) => e.code === 'VALIDATION_ERROR');
+  assert.throws(() => ce.createCustomEndpoint({ categoryName: 'Tes', method: 'GET', path: '/me/hack', mode: 'static', response: {} }), (e: any) => e.code === 'VALIDATION_ERROR');
   const ok = ce.createCustomEndpoint({ categoryName: 'Tes', method: 'GET', path: '/halo', mode: 'static', response: { pesan: 'hai {{nama}}' } });
   assert.equal(ok.path, '/halo');
 });

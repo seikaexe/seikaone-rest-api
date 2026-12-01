@@ -14,7 +14,7 @@ test('path dirapikan: huruf kecil, slash ganda, slash tepi', () => {
 });
 
 test('path cadangan ditolak', () => {
-  assert.throws(() => normalizeEndpointPath('v1/me'), /cadangan/);
+  assert.throws(() => normalizeEndpointPath('me/private'), /cadangan/);
 });
 
 test('path kosong atau segmen ilegal ditolak', () => {

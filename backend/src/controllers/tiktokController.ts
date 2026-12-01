@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import * as tiktok from '../scrape/tiktok.ts';
 
-// GET /api/v1/tiktok/downloader?url=...
+// GET /api/tiktok/downloader?url=...
 export async function downloadHandler(req: Request, res: Response) {
   const result = await tiktok.resolveTikTok(String((req.query ?? {}).url ?? ''));
   const video = result.formats.find((format) => format.type === 'video');

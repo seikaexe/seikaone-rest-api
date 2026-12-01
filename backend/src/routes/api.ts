@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import * as c from '../controllers/apiController.ts';
 import * as a from '../controllers/accountController.ts';
 import * as aio from '../controllers/aioController.ts';
+import * as ytDlp from '../controllers/ytDlpController.ts';
 import * as g from '../controllers/googleAuthController.ts';
 import * as pay from '../controllers/paymentController.ts';
 import * as ce from '../controllers/customEndpointController.ts';
@@ -95,13 +96,13 @@ api.get('/custom-endpoints', ce.publicList);
 // Mode code: kode JavaScript disimpan sebagai file di scrape/custom/ dan langsung aktif.
 
 // Dipakai klien dengan API key
-api.get('/v1/me', requireApiKey, a.keyInfo); // info kuota untuk key ini (fungsi, bukan endpoint scraper)
+api.get('/me', requireApiKey, a.keyInfo); // info kuota untuk key ini (fungsi, bukan endpoint scraper)
 
 // ============================================================
 // Endpoint scraper (wajib X-API-Key; kuota sesuai paket, Owner tanpa batas)
 // Daftar route ada di scrape/endpoints.ts (folder scrape/); hanya route ini yang dihitung sebagai endpoint.
 // ============================================================
-const scrapeHandlers: Record<string, (req: Request, res: Response) => unknown> = { aio: aio.downloadHandler };
+const scrapeHandlers: Record<string, (req: Request, res: Response) => unknown> = { aio: aio.downloadHandler, ytDlp: ytDlp.aioDownloadHandler };
 for (const e of scrapeEndpoints) {
   const handler = scrapeHandlers[e.handler];
   if (!handler) throw new Error(`Handler scraper tidak dikenal: ${e.handler}`);

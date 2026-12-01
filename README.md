@@ -20,7 +20,7 @@ npm run dev              # backend :4000 + frontend :5173
 Buka http://localhost:5173, daftar akun, lalu buat API key di Dashboard.
 
 ```bash
-curl -G http://localhost:4000/api/v1/tiktok/downloader \
+curl -G http://localhost:4000/api/tiktok/downloader \
   -H 'X-API-Key: sk_...' \
   --data-urlencode 'url=https://www.tiktok.com/@user/video/1234567890'
 ```
@@ -29,7 +29,7 @@ curl -G http://localhost:4000/api/v1/tiktok/downloader \
 Cukup **tempel kode**. Tidak perlu edit file, tidak perlu restart.
 
 1. Login sebagai Owner (Google, email ada di `ADMIN_EMAILS`) -> menu **Custom Endpoints** -> **Add Endpoint**.
-2. Isi **Kategori**, **Method**, dan **Path** (hasilnya `/api/<path>`, mis. `v2/tiktok/downloader`). Mode sudah **Kode JavaScript**. Segment pertama tidak boleh memakai path bawaan seperti `auth` atau `v1`. Endpoint lama `/api/custom/<path>` tetap bisa dipanggil.
+2. Isi **Kategori**, **Method**, dan **Path** (hasilnya `/api/<path>`, mis. `v2/tiktok/downloader`). Mode sudah **Kode JavaScript**. Segment pertama tidak boleh memakai path bawaan seperti `auth`, `me`, atau `admin`. Endpoint lama `/api/custom/<path>` tetap bisa dipanggil.
 3. Tempel kode kamu, atau klik salah satu tombol contoh. Klik **Jalankan tes**: hasilnya langsung tampil, dan parameter yang dipakai kode (`params.nama`) otomatis muncul sebagai kolom isian.
 4. Klik **Buat Endpoint**. Selesai: endpoint langsung aktif dan kodenya otomatis tersimpan sebagai file di folder scrape: `backend/src/scrape/custom/get_<path>.js` (file kode buatan Owner, tetap `.js`).
 
@@ -92,11 +92,11 @@ Kode berjalan di server dan hanya Owner yang bisa membuatnya. Kode dijalankan di
 Daftar dengan email yang ada di `ADMIN_EMAILS`, login, lalu panggil `PUT /api/admin/users/plan` dengan header `Authorization: Bearer <token>` dan body `{"email":"user@contoh.com","plan":"premium"}`. Token ada di respons `/api/auth/login`.
 
 ## Endpoint
-**Endpoint = hanya modul di `backend/src/scrape/`** (daftar di `scrape/endpoints.ts`) ditambah file kode buatan Owner di `backend/src/scrape/custom/` (lihat "Tambah endpoint" di atas): TikTok (hanya `GET /api/v1/tiktok/downloader`; `POST` dan path lama `/download` sudah dihapus). Akun, API key, dashboard, dan aksi tombol di UI adalah fungsi biasa, bukan endpoint. Domain produksi hanya `https://seikaone.my.id` (frontend + API di `/api`).
+**Endpoint = hanya modul di `backend/src/scrape/`** (daftar di `scrape/endpoints.ts`) ditambah file kode buatan Owner di `backend/src/scrape/custom/` (lihat "Tambah endpoint" di atas): AIO yt-dlp (`GET /api/aio/downloader`) dan downloader per-platform (`GET /api/tiktok/downloader`, dan lainnya). Akun, API key, dashboard, dan aksi tombol di UI adalah fungsi biasa, bukan endpoint. Domain produksi hanya `https://seikaone.my.id` (frontend + API di `/api`).
 
 Publik: `/api/health`, `/docs`, `/stats`, `/openapi.json`, `/changelog`, `/plans`, `/leaderboard`.
 Akun (Bearer token): `/auth/register`, `/auth/login`, `/auth/me`, `/me`, `PUT|DELETE /me/avatar` (foto profil), `/me/password`, `/me/dashboard`, `/me/logs`, `/keys`, `/feedback`, `POST /me/apikey/rotate`, dan khusus Owner `PUT /me/apikey/custom` (API key bebas isi).
-API key (`X-API-Key`): `GET /api/v1/me` (info kuota) dan endpoint scraper di bawah.
+API key (`X-API-Key`): `GET /api/me` (info kuota) dan endpoint scraper di bawah. Semua route tidak memakai prefix versi `/v1`.
 
 ## Data & keamanan
 - Dengan `GITHUB_DB_TOKEN` diisi, database disimpan di repo GitHub privat (lihat bagian "Database GitHub"). Tanpa itu: `DATA_DIR/db.json` (default `backend/data/`, diabaikan git) berisi akun, hash password (scrypt), hash API key (SHA-256), log, feedback. Backup berkala.
@@ -190,8 +190,16 @@ Kode OTP pendaftaran memakai template email hitam-emas. Feedback selalu tersimpa
 
 ## Endpoint Downloader
 
-Endpoint downloader menggunakan modul `backend/src/scrape/aio.ts`, salinan modul sumber `aio.ts` yang disertakan pada root proyek. Semua endpoint memakai method `GET`, parameter `url`, autentikasi header `X-API-Key`, dan kategori `Downloader`.
+Kategori **AIO** ditampilkan paling atas dan menyediakan satu endpoint universal berbasis `yt-dlp`: `GET /api/aio/downloader?url=<URL>`. yt-dlp mendeteksi extractor/platform secara otomatis dan mengembalikan metadata serta pilihan format media. Endpoint ini hanya mengambil metadata/URL format; file media tidak disimpan di server. Gunakan hanya untuk konten yang boleh kamu akses dan unduh.
+
+Kategori **Downloader** tetap menyediakan endpoint khusus platform melalui provider Omdown: TikTok, Instagram, Facebook, SnackVideo, PineDrama, Kuaishou, RedNote, YouTube, Threads, CapCut, Spotify, Twitter/X, MangaDex, dan Douyin.
+
+Semua endpoint memakai method `GET`, parameter `url`, dan autentikasi header `X-API-Key`. Prefix `/v1` sudah dihapus dari seluruh route API.
+
+### Instalasi yt-dlp
+
+AIO membutuhkan executable `yt-dlp` terpasang pada mesin backend. Contoh Debian/Ubuntu: `python3 -m pip install --user -U yt-dlp` (ikuti petunjuk instalasi resmi yt-dlp untuk lingkunganmu). Jika executable tidak berada di PATH, atur environment variable `YTDLP_PATH` ke lokasi binary (variabel ini tersedia di `.env.example`). Build Vercel standar tidak menyertakan binary yt-dlp; jalankan endpoint AIO pada backend/VPS yang sudah memasangnya atau siapkan binary yang sesuai runtime sebelum deploy.
 
 Base URL API: `https://api.seikaone.my.id`
 
-Daftar platform: Instagram, Facebook, SnackVideo, PineDrama, Kuaishou, RedNote, YouTube, Threads, CapCut, Spotify, Twitter/X, MangaDex, Douyin, dan TikTok.
+Contoh: `curl -G https://api.seikaone.my.id/api/aio/downloader -H 'X-API-Key: sk_...' --data-urlencode 'url=https://youtu.be/VIDEO_ID'`.

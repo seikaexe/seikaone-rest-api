@@ -16,7 +16,7 @@ const platformNames: Record<string, string> = {
 };
 
 export async function downloadHandler(req: Request, res: Response) {
-  const slug = String(req.path.split('/')[2] || '').toLowerCase();
+  const slug = String(req.path.split('/')[1] || '').toLowerCase();
   const raw = String(req.query.url ?? '').trim();
   if (!raw || raw.length > 2048) throw new AppError(400, 'INVALID_URL', 'Parameter url wajib diisi dan maksimal 2048 karakter');
   let parsed: URL;

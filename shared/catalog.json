@@ -32,7 +32,7 @@
     },
     {
       "q": "Endpoint apa saja yang tersedia?",
-      "a": "Saat ini TikTok downloader (/api/v1/tiktok/downloader), ditambah endpoint buatan Owner lewat halaman Custom Endpoints, daftar lengkap dan contoh respons ada di halaman Docs"
+      "a": "Saat ini tersedia kategori AIO berbasis yt-dlp (/api/aio/downloader), downloader per-platform (/api/tiktok/downloader dan lainnya), ditambah endpoint buatan Owner lewat halaman Custom Endpoints. Daftar lengkap dan contoh respons ada di halaman Docs."
     },
     {
       "q": "Apakah isi request saya disimpan?",
@@ -44,6 +44,15 @@
     }
   ],
   "changelog": [
+    {
+      "version": "1.3.0",
+      "date": "2026-12-01",
+      "items": [
+        "Menambahkan kategori AIO di posisi teratas dengan endpoint universal /api/aio/downloader berbasis yt-dlp",
+        "Menghapus prefix /v1 dari route endpoint API dan memperbarui dokumentasi serta contoh pemanggilan",
+        "AIO mengembalikan metadata dan pilihan format media dengan validasi URL, batas waktu proses, dan pembatasan akses ke host privat"
+      ]
+    },
     {
       "version": "1.2.0",
       "date": "2026-11-28",
@@ -64,7 +73,7 @@
         "Limit paket diperbarui: Free 200 req/hari + 60 req/menit, Premium 600 req/hari, Enterprise 3.000 req/hari; sub-limit Alight Motion per paket",
         "Owner: centang biru, request unlimited permanen (termasuk limit per menit dan per IP), dan API key custom yang bebas diganti",
         "Foto profil: tambah dari kamera atau foto/album, bisa dihapus",
-        "Endpoint TikTok dipindah dari /api/v1/tiktok/download ke /api/v1/tiktok/downloader (hanya GET); endpoint lama dan POST dihapus"
+        "Endpoint TikTok dipindah dari /api/tiktok/download ke /api/tiktok/downloader (hanya GET); endpoint lama dan POST dihapus"
       ]
     },
     {

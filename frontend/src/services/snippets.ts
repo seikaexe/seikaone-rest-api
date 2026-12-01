@@ -1,14 +1,14 @@
 export interface Snippet { id: string; label: string; code: string; lang: 'bash' | 'text' }
 
-// Contoh pemanggilan GET /api/v1/tiktok/downloader dengan API key. Dibangkitkan dari satu definisi agar konsisten.
+// Contoh pemanggilan GET /api/aio/downloader dengan API key. Dibangkitkan dari satu definisi agar konsisten.
 export function buildSnippets(origin: string, apiKey = 'YOUR_API_KEY'): Snippet[] {
-  const base = `${origin}/api/v1/tiktok/downloader`;
-  const video = 'https://www.tiktok.com/@user/video/1234567890';
+  const base = `${origin}/api/aio/downloader`;
+  const video = 'https://youtu.be/VIDEO_ID';
   const s = (id: string, label: string, code: string, lang: 'bash' | 'text' = 'text'): Snippet => ({ id, label, code, lang });
   return [
     s('curl', 'cURL', `curl -G "${base}" \\\n  -H 'X-API-Key: ${apiKey}' \\\n  --data-urlencode 'url=${video}'`, 'bash'),
     s('js', 'JavaScript', `const url = "${base}?url=" + encodeURIComponent("${video}");\nconst res = await fetch(url, { headers: { "X-API-Key": "${apiKey}" } });\nconsole.log(await res.json());`),
-    s('ts', 'TypeScript', `interface TikTokResult { success: boolean; type: 'video' | 'image'; title: string; media: { video: string | null; audio: string | null } }\n\nconst url = "${base}?url=" + encodeURIComponent("${video}");\nconst res = await fetch(url, { headers: { "X-API-Key": "${apiKey}" } });\nconst data: TikTokResult = await res.json();`),
+    s('ts', 'TypeScript', `interface AioResult { success: boolean; extractor: string | null; id: string | null; title: string | null; formats: Array<{ formatId: string | null; ext: string | null; resolution: string | null; url: string }> }\n\nconst url = "${base}?url=" + encodeURIComponent("${video}");\nconst res = await fetch(url, { headers: { "X-API-Key": "${apiKey}" } });\nconst data: AioResult = await res.json();`),
     s('node', 'NodeJS', `const url = "${base}?url=" + encodeURIComponent("${video}");\nconst res = await fetch(url, { headers: { "X-API-Key": process.env.SEIKAONE_API_KEY } }); // Node.js 18+\nconsole.log(await res.json());`),
     s('py', 'Python', `import requests\n\nr = requests.get(\n    "${base}",\n    headers={"X-API-Key": "${apiKey}"},\n    params={"url": "${video}"},\n    timeout=10,\n)\nprint(r.json())`),
     s('go', 'Go', `package main\n\nimport (\n\t"fmt"\n\t"io"\n\t"net/http"\n\t"net/url"\n)\n\nfunc main() {\n\tu := "${base}?url=" + url.QueryEscape("${video}")\n\treq, _ := http.NewRequest("GET", u, nil)\n\treq.Header.Set("X-API-Key", "${apiKey}")\n\tres, err := http.DefaultClient.Do(req)\n\tif err != nil {\n\t\tpanic(err)\n\t}\n\tdefer res.Body.Close()\n\tb, _ := io.ReadAll(res.Body)\n\tfmt.Println(string(b))\n}`),

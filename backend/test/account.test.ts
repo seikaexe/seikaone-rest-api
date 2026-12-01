@@ -74,7 +74,7 @@ test('API key: hanya hash yang disimpan, bisa dihapus permanen, ada batas jumlah
 function call(rawKey) {
   const handlers: Record<string, any> = {};
   const res: any = { headers: {}, statusCode: 200, set(k, v) { this.headers[k] = v; }, on(ev, fn) { handlers[ev] = fn; }, off() {} };
-  const req: any = { get: (h) => (h.toLowerCase() === 'x-api-key' ? rawKey : ''), path: '/v1/x', baseUrl: '/api', method: 'POST' };
+  const req: any = { get: (h) => (h.toLowerCase() === 'x-api-key' ? rawKey : ''), path: '/x', baseUrl: '/api', method: 'POST' };
   let err: any = null;
   requireApiKey((req as any), res, (e: any) => { err = e ?? null; });
   return { req, res, err, finish: () => handlers.finish?.() };

@@ -14,7 +14,7 @@ const { requireApiKey } = await import('../src/middleware/auth.ts');
 function call(rawKey) {
   const handlers: Record<string, any> = {};
   const res: any = { headers: {}, statusCode: 200, set(k, v) { this.headers[k] = v; }, on(ev, fn) { handlers[ev] = fn; }, off() {} };
-  const req: any = { get: (h) => (h.toLowerCase() === 'x-api-key' ? rawKey : ''), path: '/v1/x', baseUrl: '/api', method: 'GET' };
+  const req: any = { get: (h) => (h.toLowerCase() === 'x-api-key' ? rawKey : ''), path: '/x', baseUrl: '/api', method: 'GET' };
   let err: any = null;
   requireApiKey((req as any), res, (e: any) => { err = e ?? null; });
   return { err, finish: () => handlers.finish?.() };

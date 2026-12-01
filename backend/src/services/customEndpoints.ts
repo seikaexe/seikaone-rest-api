@@ -17,7 +17,7 @@ const METHODS = new Set<string>(['GET', 'POST']);
 const MODES = new Set<string>(['static', 'fetch', 'code']);
 const SEGMENT_RE = /^[a-z0-9_-]+$/;
 // Segment pertama ini dipakai route bawaan, jadi tidak boleh dipakai endpoint kustom.
-const RESERVED_FIRST = new Set(['auth', 'me', 'keys', 'admin', 'v1', 'docs', 'faq', 'changelog', 'plans', 'stats', 'leaderboard', 'health', 'feedback', 'status', 'tools']);
+const RESERVED_FIRST = new Set(['auth', 'me', 'keys', 'admin', 'docs', 'faq', 'changelog', 'plans', 'stats', 'leaderboard', 'health', 'feedback', 'status', 'tools']);
 const NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
 // Endpoint kustom dipanggil di /api/<path>. Path disimpan tanpa prefiks /api.
