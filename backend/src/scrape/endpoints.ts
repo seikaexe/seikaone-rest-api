@@ -23,10 +23,10 @@ const platforms = [
 ] as const;
 
 export const scrapeEndpoints: ScrapeEndpoint[] = [
-  { category: 'downloader', categoryName: 'Downloader', module: 'ytDlp', handler: 'ytDlp', method: 'GET', path: '/aio/downloader',
-    description: 'url (wajib): URL publik dari platform yang didukung yt-dlp; deteksi platform otomatis',
+  { category: 'downloader', categoryName: 'Downloader', module: 'aio', handler: 'aioFallback', method: 'GET', path: '/aio/downloader',
+    description: 'url (wajib): URL publik; diproses melalui VideoDownloadTools dengan fallback GetDL dan Vidssave',
     params: [{ name: 'url', in: 'query', required: true, type: 'string', placeholder: 'https://...' }],
-    sample: { success: true, extractor: 'Youtube', title: '...', formats: [] } },
+    sample: { success: true, provider: 'VideoDownloadTools', platform: 'YouTube', title: '...', formats: [] } },
   { category: 'downloader', categoryName: 'Downloader', module: 'aio', handler: 'aio', method: 'GET', path: '/tiktok/downloader',
     description: 'url (wajib): tautan konten TikTok yang akan diproses',
     params: [{ name: 'url', in: 'query', required: true, type: 'string', placeholder: URL_EX }],

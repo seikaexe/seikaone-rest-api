@@ -10,7 +10,7 @@ test('endpoint = hanya modul di folder scrape', () => {
   assert.equal(scrapeEndpoints.length, 15);
   assert.deepEqual(scrapeCategories().map((c) => c.name), ['Downloader']);
   assert.equal(scrapeEndpoints[0].path, '/aio/downloader');
-  assert.equal(scrapeEndpoints[0].handler, 'ytDlp');
+  assert.equal(scrapeEndpoints[0].handler, 'aioFallback');
   for (const e of scrapeEndpoints) {
     assert.ok(existsSync(fileURLToPath(new URL(`../src/scrape/${e.module}.ts`, import.meta.url))), `modul scrape/${e.module}.ts ada`);
     assert.ok(scrapeRouteKeys.has(`${e.method} /api${e.path}`));
@@ -44,7 +44,7 @@ test('TikTok: hanya GET /downloader; POST dan /download lama sudah dihapus', () 
 test('semua platform downloader memakai satu kategori dan path unik', () => {
   assert.equal(new Set(scrapeEndpoints.map((e) => e.path)).size, scrapeEndpoints.length);
   assert.ok(scrapeEndpoints.every((e) => e.category === 'downloader' && e.categoryName === 'Downloader' && e.method === 'GET'));
-  assert.ok(scrapeEndpoints.some((e) => e.path === '/aio/downloader' && e.handler === 'ytDlp'));
+  assert.ok(scrapeEndpoints.some((e) => e.path === '/aio/downloader' && e.handler === 'aioFallback'));
   assert.equal(scrapeEndpoints.filter((e) => e.path === '/aio/downloader').length, 1);
   for (const slug of ['instagram', 'facebook', 'snackvideo', 'pinedrama', 'kuaishou', 'rednote', 'youtube', 'threads', 'capcut', 'spotify', 'twitter', 'mangadex', 'duoyin']) {
     assert.ok(scrapeEndpoints.some((e) => e.path === `/${slug}/downloader`), `endpoint ${slug} terdaftar`);

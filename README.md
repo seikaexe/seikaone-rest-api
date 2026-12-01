@@ -92,7 +92,7 @@ Kode berjalan di server dan hanya Owner yang bisa membuatnya. Kode dijalankan di
 Daftar dengan email yang ada di `ADMIN_EMAILS`, login, lalu panggil `PUT /api/admin/users/plan` dengan header `Authorization: Bearer <token>` dan body `{"email":"user@contoh.com","plan":"premium"}`. Token ada di respons `/api/auth/login`.
 
 ## Endpoint
-**Endpoint = hanya modul di `backend/src/scrape/`** (daftar di `scrape/endpoints.ts`) ditambah file kode buatan Owner di `backend/src/scrape/custom/` (lihat "Tambah endpoint" di atas): AIO yt-dlp (`GET /api/aio/downloader`, berada paling atas di kategori Downloader) dan downloader per-platform (`GET /api/tiktok/downloader`, dan lainnya). Akun, API key, dashboard, dan aksi tombol di UI adalah fungsi biasa, bukan endpoint. Domain produksi hanya `https://seikaone.my.id` (frontend + API di `/api`).
+**Endpoint = hanya modul di `backend/src/scrape/`** (daftar di `scrape/endpoints.ts`) ditambah file kode buatan Owner di `backend/src/scrape/custom/` (lihat "Tambah endpoint" di atas): AIO multi-provider (`GET /api/aio/downloader`, berada paling atas di kategori Downloader) dan downloader per-platform (`GET /api/tiktok/downloader`, dan lainnya). Akun, API key, dashboard, dan aksi tombol di UI adalah fungsi biasa, bukan endpoint. Domain produksi hanya `https://seikaone.my.id` (frontend + API di `/api`).
 
 Publik: `/api/health`, `/docs`, `/stats`, `/openapi.json`, `/changelog`, `/plans`, `/leaderboard`.
 Akun (Bearer token): `/auth/register`, `/auth/login`, `/auth/me`, `/me`, `PUT|DELETE /me/avatar` (foto profil), `/me/password`, `/me/dashboard`, `/me/logs`, `/keys`, `/feedback`, `POST /me/apikey/rotate`, dan khusus Owner `PUT /me/apikey/custom` (API key bebas isi).
@@ -190,47 +190,18 @@ Kode OTP pendaftaran memakai template email hitam-emas. Feedback selalu tersimpa
 
 ## Endpoint Downloader
 
-Kategori **Downloader** menampilkan endpoint universal **AIO berbasis `yt-dlp` di urutan paling atas**: `GET /api/aio/downloader?url=<URL>`. Setelah itu tampil endpoint downloader khusus platform seperti TikTok, Instagram, dan lainnya. AIO mendeteksi extractor/platform secara otomatis dan mengembalikan metadata serta pilihan format media. Endpoint ini hanya mengambil metadata/URL format; file media tidak disimpan di server. Gunakan hanya untuk konten yang boleh kamu akses dan unduh.
+Kategori **Downloader** menampilkan endpoint universal AIO multi-provider di urutan paling atas: `GET /api/aio/downloader?url=<URL>`. Endpoint mencoba VideoDownloadTools, lalu GetDL, kemudian Vidssave sebagai fallback.
 
 Kategori **Downloader** tetap menyediakan endpoint khusus platform melalui provider Omdown: TikTok, Instagram, Facebook, SnackVideo, PineDrama, Kuaishou, RedNote, YouTube, Threads, CapCut, Spotify, Twitter/X, MangaDex, dan Douyin.
 
 Semua endpoint memakai method `GET`, parameter `url`, dan autentikasi header `X-API-Key`. Prefix `/v1` sudah dihapus dari seluruh route API.
 
-### Instalasi yt-dlp
+### AIO Downloader multi-provider
 
-AIO membutuhkan executable `yt-dlp` terpasang **di mesin/container yang menjalankan backend**. Instalasi di laptop pengguna API atau di mesin lain tidak akan membuatnya tersedia di server.
+Endpoint `GET /api/aio/downloader?url=...` memakai urutan provider **VideoDownloadTools → GetDL → Vidssave**. Jika satu provider gagal atau tidak mengembalikan tautan media, backend mencoba provider berikutnya secara otomatis.
 
-#### Debian / Ubuntu VPS (Linux x86_64)
-Jalankan melalui SSH:
-```bash
-sudo apt-get update
-sudo apt-get install -y curl
-sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp
-sudo chmod a+rx /usr/local/bin/yt-dlp
-yt-dlp --version
-```
-Jika perintah terakhir menampilkan nomor versi, instalasi berhasil. Untuk arsitektur selain x86_64, pilih binary yang sesuai dari halaman rilis resmi yt-dlp.
+Provider eksternal dapat berubah sewaktu-waktu, menerapkan rate limit, atau tidak mendukung URL tertentu. Gunakan hanya untuk konten publik yang boleh diunduh dan tetap patuhi ketentuan platform serta hak cipta.
 
-#### Atur lokasi binary (bila diperlukan)
-Jika `yt-dlp` tidak berada di PATH, tambahkan ke environment backend:
-```env
-YTDLP_PATH=/usr/local/bin/yt-dlp
-```
-Setelah mengubah environment variable, restart backend. Jika `yt-dlp` sudah bisa dipanggil dari PATH, `YTDLP_PATH` boleh dikosongkan.
-
-#### Docker
-Pasang binary di dalam image/container backend. Tambahkan langkah berikut pada Dockerfile berbasis Debian/Ubuntu:
-```dockerfile
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp \
-    && chmod a+rx /usr/local/bin/yt-dlp \
-    && rm -rf /var/lib/apt/lists/*
-```
-
-#### Catatan Vercel
-Build Vercel standar tidak otomatis menyediakan executable `yt-dlp`. Jika backend berjalan sebagai Vercel Function, binary Linux yang cocok harus ikut dibundel dan bisa dieksekusi di runtime function. Memasang yt-dlp di VPS terpisah tidak membuat binary itu tersedia di Vercel. Opsi paling sederhana adalah menjalankan backend AIO pada VPS/container yang sudah memasang yt-dlp dan mengarahkan request AIO ke backend tersebut.
-
-Dokumentasi instalasi resmi: https://github.com/yt-dlp/yt-dlp#installation
 Base URL API: `https://api.seikaone.my.id`
 
 Contoh: `curl -G https://api.seikaone.my.id/api/aio/downloader -H 'X-API-Key: sk_...' --data-urlencode 'url=https://youtu.be/VIDEO_ID'`.
