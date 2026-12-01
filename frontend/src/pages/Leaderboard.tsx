@@ -20,7 +20,7 @@ export default function Leaderboard() {
               <thead><tr><th>#</th><th>Pengguna</th><th>Paket</th><th className="num">Request</th></tr></thead>
               <tbody>
                 {data.leaderboard.map((r) => (
-                  <tr key={r.rank}><td><strong className="lb-rank">{r.rank}</strong></td><td><div className="lb-user"><span className="lb-avatar">{r.avatar ? <img src={r.avatar} alt="" /> : r.name.slice(0, 1).toUpperCase()}</span><span>{r.name}{r.owner && <> <VerifiedBadge size={15} /></>}</span></div></td><td><span className={`lb-plan ${r.owner ? 'owner' : planClass(r.plan.toLowerCase())}`}>{r.owner ? 'OWNER' : r.plan.toUpperCase()}</span></td><td className="num">{fmt(r.requests)}</td></tr>
+                  <tr key={r.rank}><td><strong className="lb-rank">{r.rank}</strong></td><td><div className="lb-user"><span className="lb-avatar">{r.avatar ? <img src={r.avatar} alt="" /> : r.name.slice(0, 1).toUpperCase()}</span><span className="name-badge"><span className="name-badge-text">{r.name}</span>{r.owner && <VerifiedBadge size={15} />}</span></div></td><td><span className={`lb-plan ${r.owner ? 'owner' : planClass(r.plan.toLowerCase())}`}>{r.owner ? 'OWNER' : r.plan.toUpperCase()}</span></td><td className="num">{fmt(r.requests)}</td></tr>
                 ))}
               </tbody>
             </table>

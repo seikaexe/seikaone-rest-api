@@ -5,6 +5,7 @@ import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useConfirm } from '../components/Confirm';
 import { ErrorState, Loading, PageHead, fmtDate } from '../components/ui';
 import { Reveal } from '../components/Reveal';
 
@@ -12,6 +13,7 @@ export default function Information() {
   usePageMeta('Information', 'Informasi layanan Seika One');
   const { user } = useAuth();
   const toast = useToast();
+  const confirm = useConfirm();
   const { data, error, loading, retry } = useFetch((s) => api.site(s));
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -24,7 +26,7 @@ export default function Information() {
   }, [data]);
 
   const remove = async () => {
-    if (!window.confirm('Hapus informasi yang sedang ditampilkan?')) return;
+    if (!(await confirm({ title: 'Hapus informasi?', message: 'Informasi yang sedang ditampilkan ke semua pengunjung akan dihapus.', confirmLabel: 'Ya, hapus', danger: true }))) return;
     setBusy(true);
     try { await api.setInformation('', ''); setTitle(''); setBody(''); toast('Informasi dihapus', 'success'); retry(); }
     catch (err) { toast((err as Error).message, 'error'); } finally { setBusy(false); }

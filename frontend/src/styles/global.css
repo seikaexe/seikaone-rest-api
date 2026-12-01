@@ -308,7 +308,7 @@ textarea { resize: vertical; }
 /* Warna role: OWNER oren, FREE merah, PREMIUM biru muda, ENTERPRISE royal amethyst */
 .lb-plan.owner { color:#fff; background:#f79c0d; box-shadow:0 2px 8px rgba(247,156,13,.28); }
 .lb-plan.free { color:#fff; background:#ee4444; box-shadow:0 2px 8px rgba(238,68,68,.25); }
-.lb-plan.premium, .lb-plan.paid { color:#06364f; background:#7dd3fc; box-shadow:0 2px 8px rgba(56,189,248,.3); }
+.lb-plan.premium, .lb-plan.paid { color:#fff; background:#38b6f2; box-shadow:0 2px 8px rgba(56,182,242,.35); }
 .lb-plan.enterprise { color:#fff; background:linear-gradient(135deg,#7b4fd1,#5b2fa8); box-shadow:0 2px 8px rgba(106,63,181,.35); }
 @media(max-width:600px) { .maintenance-panel { padding:24px 18px; } .maintenance-tasks { grid-template-columns:1fr; } .maintenance-tasks span { justify-content:flex-start; padding:9px 12px; } .site-notice-inner { padding: 12px 14px; } }
 .maintenance-cog-small { left:calc(50% + 34px); top:calc(50% - 56px); color:#c9a566; animation-direction:reverse; animation-duration:7s; }

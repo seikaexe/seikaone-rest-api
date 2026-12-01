@@ -65,7 +65,7 @@ export default function Dashboard() {
   const sel: KeyRecord | null = list.find((k) => k.id === selId) ?? null;
   // Key lengkap hanya ada di perangkat yang membuatnya (server cuma menyimpan hash).
   const savedKey = apiKeyStore.get();
-  const fullKeyOf = (k: KeyRecord) => (savedKey.length >= 4 && savedKey.startsWith(k.prefix) && savedKey.endsWith(k.last4) ? savedKey : null);
+  const fullKeyOf = (k: KeyRecord) => k.key || (savedKey.length >= 4 && savedKey.startsWith(k.prefix) && savedKey.endsWith(k.last4) ? savedKey : null);
   const openKey = (k: KeyRecord) => { setRevealSel(false); setSelId(k.id); };
   const toggleRow = (k: KeyRecord) => {
     if (!fullKeyOf(k)) { toast('Key lengkap hanya tersimpan di perangkat yang membuatnya', 'error'); return; }
@@ -131,7 +131,7 @@ export default function Dashboard() {
                   <button type="button" className="key-row-main" onClick={() => openKey(k)} aria-label={`Lihat detail API key ${k.label}`}>
                     <span className="key-row-icon"><KeyRound size={16} strokeWidth={2.6} /></span>
                     <span className="key-row-body">
-                      <span className="row-title"><strong>{k.label}</strong>{k.custom && <span className="key-tag">custom</span>}{k.revokedAt && <span className="key-tag off">nonaktif</span>}</span>
+                      <span className="row-title"><strong>{k.label}</strong>{k.revokedAt && <span className="key-tag off">nonaktif</span>}</span>
                       <code className="key-code">{open ? full : `${k.prefix}••••${k.last4}`}</code>
                       <span className="key-meta"><Clock size={11} /> Dibuat {fmtDate(k.createdAt)}</span>
                       <span className="key-meta">{fmt(k.total)} request · terakhir dipakai {fmtDate(k.lastUsedAt)}</span>
@@ -166,7 +166,7 @@ export default function Dashboard() {
             <>
               <div className="row-modal-head">
                 <span className="row-icon lg"><KeyRound size={20} /></span>
-                <div><strong>{sel.label}</strong><div className="muted small">{sel.revokedAt ? 'Nonaktif' : 'Aktif'}{sel.custom ? ' · custom' : ''}</div></div>
+                <div><strong>{sel.label}</strong><div className="muted small">{sel.revokedAt ? 'Nonaktif' : 'Aktif'}</div></div>
               </div>
               <div className="secret-row">
                 <code className="secret">{full && revealSel ? full : `${sel.prefix}••••${sel.last4}`}</code>

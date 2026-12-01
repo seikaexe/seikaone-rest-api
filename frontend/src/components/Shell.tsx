@@ -87,7 +87,7 @@ export function Shell() {
               <div className="dropdown" role="menu">
                 {user ? (
                   <>
-                    <div className="dropdown-email">{user.verified && <VerifiedBadge size={14} />} {user.email}</div>
+                    <div className="dropdown-email">{user.verified && <VerifiedBadge size={14} />}<span className="mail-text">{user.email}</span></div>
                     <Link role="menuitem" to="/dashboard"><LayoutDashboard size={14} /> Dashboard</Link>
                     <Link role="menuitem" to="/profile"><UserIcon size={14} /> Profile</Link>
                     <button role="menuitem" className="danger" onClick={signOut}><LogOut size={14} /> Sign Out</button>
@@ -126,7 +126,7 @@ export function Shell() {
         <div className="drawer-foot">
           {user ? (
             <>
-              <div className="drawer-email">{user.verified && <VerifiedBadge size={14} />} {user.email}</div>
+              <div className="drawer-email">{user.verified && <VerifiedBadge size={14} />}<span className="mail-text">{user.email}</span></div>
               <Link className="btn btn-dark btn-block" to="/dashboard" tabIndex={drawer ? 0 : -1}><LayoutDashboard size={14} /> Dashboard</Link>
               <Link className="btn btn-line btn-block" to="/profile" tabIndex={drawer ? 0 : -1}><UserIcon size={14} /> Profile</Link>
               <button className="btn btn-danger btn-block" onClick={signOut} tabIndex={drawer ? 0 : -1}><LogOut size={14} /> Sign Out</button>

@@ -116,6 +116,20 @@ test('custom API key pendek ("Seikaone") sah, dan Owner bisa membuatkannya untuk
   assert.throws(() => keys.setCustomKey(owner, 'Seikaone'), (e: any) => e.code === 'KEY_TAKEN');
 });
 
+test('key custom bisa dilihat lagi oleh pemiliknya (terenkripsi di database), key acak tidak', async () => {
+  const owner = google('boss@example.com');
+  keys.setCustomKey(owner, 'OwnerRahasia');
+  const [k] = keys.listKeys(owner.id);
+  assert.equal(k!.key, 'OwnerRahasia');
+  assert.equal(k!.label, 'Apikey');
+  const rec = (await import('../src/services/store.ts')).getDb().keys.find((x) => x.userId === owner.id)!;
+  assert.ok(rec.enc && !rec.enc.includes('OwnerRahasia'));
+  const biasa = await users.register({ email: 'acak@example.com', password: 'rahasia123' });
+  const made = keys.createKey(biasa, 'x');
+  assert.equal(made.key.length, 31);
+  assert.equal(keys.listKeys(biasa.id)[0]!.key, null);
+});
+
 test('custom API key tidak boleh bentrok dengan key aktif milik akun lain', async () => {
   const biasa = await users.register({ email: 'tabrak@example.com', password: 'rahasia123' });
   const { key } = keys.createKey(biasa, 'x');

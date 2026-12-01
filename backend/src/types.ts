@@ -39,6 +39,8 @@ export interface ApiKeyRecord {
   prefix: string;
   last4: string;
   custom?: boolean;
+  /** Key custom terenkripsi (AES-256-GCM) agar pemiliknya bisa melihatnya lagi dari perangkat mana pun. Key acak tidak punya ini. */
+  enc?: string;
   hash: string;
   createdAt: string;
   lastUsedAt: string | null;

@@ -85,6 +85,8 @@ export interface KeyRecord {
   prefix: string;
   last4: string;
   custom: boolean;
+  /** Isi utuh key custom (hanya dikirim ke pemilik akun); null untuk key acak. */
+  key?: string | null;
   createdAt: string;
   lastUsedAt: string | null;
   revokedAt: string | null;

@@ -76,7 +76,13 @@ export default function Profile() {
     setBusy(true);
     try { await fn(); } catch (err) { toast((err as Error).message, 'error'); } finally { setBusy(false); }
   };
-  const saveName = (e: FormEvent) => { e.preventDefault(); void run(async () => { setUser((await api.updateMe(name.trim())).user); toast('Profil disimpan', 'success'); }); };
+  const saveName = async (e: FormEvent) => {
+    e.preventDefault();
+    const next = name.trim();
+    const warn = user.isOwner ? '' : ' Nama hanya bisa diganti lagi setelah 7 hari.';
+    if (!(await confirm({ title: 'Ganti nama tampilan?', message: <>Nama akan diganti dari <b>{user.name}</b> menjadi <b>{next}</b>.{warn}</>, confirmLabel: 'Ya, ganti nama' }))) return;
+    void run(async () => { setUser((await api.updateMe(next)).user); toast('Profil disimpan', 'success'); });
+  };
   const savePassword = (e: FormEvent) => { e.preventDefault(); void run(async () => { await api.changePassword(current, next); setCurrent(''); setNext(''); toast('Password diganti', 'success'); }); };
 
   const remember = (key: string) => {
@@ -131,7 +137,7 @@ export default function Profile() {
   const masked = a ? `${a.prefix}••••${a.last4}` : 'Belum ada API key';
   // Key lengkap: yang baru dibuat, atau yang tersimpan di perangkat ini bila cocok dengan key aktif (awalan + 4 akhir).
   const saved = apiKeyStore.get();
-  const fullKey = fresh ?? (a && saved.length >= 4 && saved.startsWith(a.prefix) && saved.endsWith(a.last4) ? saved : null);
+  const fullKey = fresh ?? a?.key ?? (a && saved.length >= 4 && saved.startsWith(a.prefix) && saved.endsWith(a.last4) ? saved : null);
 
   return (
     <section className="container section narrow pf-page">
@@ -141,7 +147,7 @@ export default function Profile() {
           <div className="pf-avatar">{user.avatar ? <img src={user.avatar} alt={`Foto profil ${user.name}`} referrerPolicy="no-referrer" /> : user.name.slice(0, 1).toUpperCase()}</div>
           <button type="button" className="pf-cam" onClick={() => setSheet(true)} disabled={busy} aria-label="Ubah foto profil"><Camera size={15} /></button>
         </div>
-        <div className="pf-name">{user.name}{user.verified && <VerifiedBadge size={20} />}</div>
+        <div className="pf-name"><span className="pf-name-text">{user.name}</span>{user.verified && <VerifiedBadge size={20} />}</div>
         <div className="muted small">{user.email}</div>
         <div className="pf-badges">
           <span className="badge">{user.isOwner ? 'Owner' : `${user.planName} Plan`}</span>
@@ -177,7 +183,7 @@ export default function Profile() {
 
       <div className="card block">
         <div className="pf-head"><h3>API Key Management</h3><div className="row-actions">{a && <button className="btn btn-line btn-sm" onClick={rotate} disabled={busy}><RefreshCw size={13} /> Rotate</button>}</div></div>
-        <span className="pf-label">Kunci akses utama{a?.custom ? ' · custom' : ''}</span>
+        <span className="pf-label">Kunci akses utama</span>
         <div className="pf-key">
           <span>{fullKey && show ? fullKey : masked}</span>
           <button type="button" className="pf-key-btn" onClick={copy} aria-label="Copy API key"><Copy size={16} strokeWidth={2.6} /></button>
@@ -211,7 +217,7 @@ export default function Profile() {
         )}
       </div>
 
-      <form className="card block form" onSubmit={saveName}>
+      <form className="card block form" onSubmit={(e) => void saveName(e)}>
         <h3>Nama tampilan</h3>
         <label>Nama (tampil di leaderboard)<input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required disabled={nameLocked} /></label>
         <p className="muted small">{user.isOwner ? 'Owner bebas mengganti nama kapan saja.' : nameLocked ? `Nama bisa diganti lagi pada ${fmtDate(user.nextNameChangeAt ?? null)}.` : 'Nama bisa diganti 7 hari sekali.'}</p>

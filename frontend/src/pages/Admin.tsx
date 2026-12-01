@@ -8,6 +8,7 @@ import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
 import { useConfirm } from '../components/Confirm';
 import { NeoChoice } from '../components/NeoChoice';
+import { StarsView } from '../components/Stars';
 import { Pagination } from '../components/Pagination';
 import { EmptyState, ErrorState, Loading, PageHead, StatCard, fmt, fmtDate, planClass } from '../components/ui';
 import type { AdminOrder, AdminOverview, AdminUser, OrderStatus } from '../types';
@@ -293,7 +294,6 @@ function FeedbackList() {
   if (error && !data) return <ErrorState message={error.message} onRetry={retry} />;
   if (!data || data.feedback.length === 0) return <EmptyState title="Belum ada feedback" hint="Pesan dari halaman Feedback akan muncul di sini" />;
   const sel = data.feedback.find((f) => f.id === selId) ?? null;
-  const stars = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
   const remove = async (id: number) => {
     if (!(await confirm({ title: 'Hapus feedback?', message: 'Feedback ini akan dihapus permanen.', confirmLabel: 'Ya, hapus', danger: true }))) return;
     setRemoving(true);
@@ -309,7 +309,7 @@ function FeedbackList() {
           <button type="button" key={f.id} className="row-card" onClick={() => setSelId(f.id)} aria-label={`Buka feedback dari ${f.name}`}>
             <FbAvatar name={f.name} src={data.avatars?.[f.userId]} />
             <span className="row-main">
-              <span className="row-title"><strong>{f.name}</strong>{f.rating ? <span className="fb-stars" aria-label={`Rating ${f.rating} dari 5`}>{stars(f.rating)}</span> : null}</span>
+              <span className="row-title"><strong>{f.name}</strong>{f.rating ? <StarsView value={f.rating} size={14} /> : null}</span>
               <span className="row-clamp">{f.message}</span>
               <span className="muted small">{fmtDate(f.at)}</span>
             </span>
@@ -324,7 +324,7 @@ function FeedbackList() {
               <FbAvatar name={sel.name} src={data.avatars?.[sel.userId]} large />
               <div><strong>{sel.name}</strong><div className="muted small ad-mono">{sel.email}</div></div>
             </div>
-            <div className="fb-meta muted small"><span>{fmtDate(sel.at)}</span>{sel.rating ? <span className="fb-stars">{stars(sel.rating)} {sel.rating}/5</span> : <span>Tanpa rating</span>}</div>
+            <div className="fb-meta muted small"><span>{fmtDate(sel.at)}</span>{sel.rating ? <span className="fb-stars-full"><StarsView value={sel.rating} size={20} /> {sel.rating}/5</span> : <span>Tanpa rating</span>}</div>
             <p className="fb-full">{sel.message}</p>
             <div className="modal-actions">
               <button className="btn btn-danger" disabled={removing} onClick={() => void remove(sel.id)}><Trash2 size={14} /> Hapus</button>

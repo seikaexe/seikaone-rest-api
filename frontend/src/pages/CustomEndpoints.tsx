@@ -7,6 +7,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
+import { useConfirm } from '../components/Confirm';
 import { EmptyState, ErrorState, Loading, PageHead } from '../components/ui';
 import type { CustomEndpoint, CustomEndpointParam, CustomEndpointTestResult } from '../types';
 import '../styles/custom-endpoints.css';
@@ -111,6 +112,7 @@ function curlFor(e: CustomEndpoint): string {
 }
 
 export default function CustomEndpoints() {
+  const confirm = useConfirm();
   usePageMeta('Custom Endpoints', 'Tambah endpoint dengan menempel kode, scrape URL, atau respons otomatis (khusus Owner)');
   const { user } = useAuth();
   const toast = useToast();
@@ -171,9 +173,9 @@ export default function CustomEndpoints() {
     setForm((f) => ({ ...f, params: f.params.map((p, idx) => (idx === i ? { ...p, ...patch } : p)) }));
   const removeParam = (i: number) => setForm((f) => ({ ...f, params: f.params.filter((_, idx) => idx !== i) }));
 
-  const applyExample = (code: string) => {
+  const applyExample = async (code: string) => {
     const isExample = EXAMPLES.some((x) => x.code === form.code);
-    if (form.code.trim() && !isExample && !window.confirm('Ganti kode yang sekarang dengan contoh ini?')) return;
+    if (form.code.trim() && !isExample && !(await confirm({ title: 'Ganti kode?', message: 'Kode yang sekarang akan diganti dengan contoh ini.', confirmLabel: 'Ya, ganti' }))) return;
     setField('code', code);
     setTestResult(null);
   };
@@ -249,7 +251,7 @@ export default function CustomEndpoints() {
   };
 
   const remove = async (e: CustomEndpoint) => {
-    if (!window.confirm(`Hapus endpoint ${e.method} ${e.path}?${e.mode === 'code' ? ' File kodenya di folder scrape juga dihapus.' : ''}`)) return;
+    if (!(await confirm({ title: 'Hapus endpoint?', message: <><code>{e.method} {e.path}</code> akan dihapus.{e.mode === 'code' ? ' File kodenya di folder scrape juga dihapus.' : ''}</>, confirmLabel: 'Ya, hapus', danger: true }))) return;
     try { await api.deleteCustomEndpoint(e.id); toast('Endpoint dihapus', 'success'); retry(); }
     catch (err) { toast((err as Error).message, 'error'); }
   };

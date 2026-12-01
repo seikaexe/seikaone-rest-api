@@ -1,4 +1,5 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from 'node:crypto';
+import { env } from '../config/env.ts';
 import { getDb, save } from './store.ts';
 import { AppError } from './errors.ts';
 import { quotaFor } from './plans.ts';
@@ -6,8 +7,29 @@ import type { ApiKeyRecord, User } from '../types.ts';
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
+// Enkripsi key custom: kunci diturunkan dari secret server, jadi isi database saja tidak cukup untuk membukanya.
+const vaultKey = () => createHash('sha256').update(`apikey-vault:${env.sessionSecret || getDb().meta.secret}`).digest();
+const seal = (raw: string) => {
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', vaultKey(), iv);
+  const body = Buffer.concat([c.update(raw, 'utf8'), c.final()]);
+  return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64url');
+};
+const unseal = (enc: string | undefined): string | null => {
+  if (!enc) return null;
+  try {
+    const buf = Buffer.from(enc, 'base64url');
+    const d = createDecipheriv('aes-256-gcm', vaultKey(), buf.subarray(0, 12));
+    d.setAuthTag(buf.subarray(12, 28));
+    return Buffer.concat([d.update(buf.subarray(28)), d.final()]).toString('utf8');
+  } catch { return null; }
+};
+
+// Label key custom lama ("Custom") ditampilkan sebagai "Apikey".
+const displayLabel = (k: ApiKeyRecord) => (k.custom && k.label === 'Custom' ? 'Apikey' : k.label);
+
 export const publicKey = (k: ApiKeyRecord) => ({
-  id: k.id, label: k.label, prefix: k.prefix, last4: k.last4, custom: Boolean(k.custom),
+  id: k.id, label: displayLabel(k), prefix: k.prefix, last4: k.last4, custom: Boolean(k.custom),
   createdAt: k.createdAt, lastUsedAt: k.lastUsedAt, revokedAt: k.revokedAt, total: k.total ?? 0,
 });
 
@@ -19,7 +41,8 @@ export const listKeys = (userId: string) => {
     db.keys = active;
     save();
   }
-  return db.keys.filter((k) => k.userId === userId).map(publicKey);
+  // `key` (isi utuh) hanya ada untuk key custom dan hanya dikirim ke pemilik akunnya.
+  return db.keys.filter((k) => k.userId === userId).map((k) => ({ ...publicKey(k), key: unseal(k.enc) }));
 };
 
 // Key utuh hanya dikembalikan sekali saat dibuat; yang disimpan hanya hash SHA-256.
@@ -28,7 +51,7 @@ export function createKey(user: User, label: string) {
   const { maxKeys: max, plan } = quotaFor(user);
   const active = db.keys.filter((k) => k.userId === user.id && !k.revokedAt).length;
   if (active >= max) throw new AppError(409, 'KEY_LIMIT', `Batas ${max} API key aktif untuk paket ${plan.name} sudah tercapai`);
-  const raw = `sk_${randomBytes(12).toString('base64url')}`; // 19 karakter, cukup pendek tapi tetap 96 bit acak
+  const raw = `sk_${randomBytes(21).toString('base64url')}`; // 31 karakter, 168 bit acak
   const rec: ApiKeyRecord = {
     id: randomUUID(), userId: user.id, label, prefix: raw.slice(0, 6), last4: raw.slice(-4),
     hash: sha256(raw), createdAt: new Date().toISOString(), lastUsedAt: null, revokedAt: null, total: 0,
@@ -79,7 +102,7 @@ function assignCustomKey(target: User, raw: string) {
   db.keys = db.keys.filter((k) => k.userId !== target.id);
   // Prefix/last4 pendek agar key tidak bocor lewat tampilan ber-mask.
   const rec: ApiKeyRecord = {
-    id: randomUUID(), userId: target.id, label: 'Custom', prefix: raw.slice(0, 2), last4: raw.slice(-2), custom: true,
+    id: randomUUID(), userId: target.id, label: 'Apikey', prefix: raw.slice(0, 2), last4: raw.slice(-2), custom: true, enc: seal(raw),
     hash, createdAt: new Date().toISOString(), lastUsedAt: null, revokedAt: null, total: 0,
   };
   db.keys.push(rec);
