@@ -32,7 +32,7 @@
     },
     {
       "q": "Endpoint apa saja yang tersedia?",
-      "a": "Saat ini tersedia kategori AIO berbasis yt-dlp (/api/aio/downloader), downloader per-platform (/api/tiktok/downloader dan lainnya), ditambah endpoint buatan Owner lewat halaman Custom Endpoints. Daftar lengkap dan contoh respons ada di halaman Docs."
+      "a": "Kategori Downloader menempatkan endpoint AIO berbasis yt-dlp (/api/aio/downloader) di urutan pertama, diikuti downloader per-platform (/api/tiktok/downloader dan lainnya), ditambah endpoint buatan Owner lewat halaman Custom Endpoints. Daftar lengkap dan contoh respons ada di halaman Docs."
     },
     {
       "q": "Apakah isi request saya disimpan?",
@@ -48,7 +48,7 @@
       "version": "1.3.0",
       "date": "2026-12-01",
       "items": [
-        "Menambahkan kategori AIO di posisi teratas dengan endpoint universal /api/aio/downloader berbasis yt-dlp",
+        "Menambahkan endpoint universal AIO berbasis yt-dlp di urutan pertama kategori Downloader (/api/aio/downloader)",
         "Menghapus prefix /v1 dari route endpoint API dan memperbarui dokumentasi serta contoh pemanggilan",
         "AIO mengembalikan metadata dan pilihan format media dengan validasi URL, batas waktu proses, dan pembatasan akses ke host privat"
       ]

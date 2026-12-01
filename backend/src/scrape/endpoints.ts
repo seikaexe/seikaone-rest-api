@@ -23,7 +23,7 @@ const platforms = [
 ] as const;
 
 export const scrapeEndpoints: ScrapeEndpoint[] = [
-  { category: 'aio', categoryName: 'AIO', module: 'ytDlp', handler: 'ytDlp', method: 'GET', path: '/aio/downloader',
+  { category: 'downloader', categoryName: 'Downloader', module: 'ytDlp', handler: 'ytDlp', method: 'GET', path: '/aio/downloader',
     description: 'url (wajib): URL publik dari platform yang didukung yt-dlp; deteksi platform otomatis',
     params: [{ name: 'url', in: 'query', required: true, type: 'string', placeholder: 'https://...' }],
     sample: { success: true, extractor: 'Youtube', title: '...', formats: [] } },
