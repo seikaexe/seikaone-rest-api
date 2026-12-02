@@ -22,7 +22,8 @@ const packParam = [{ name: 'id', in: 'query' as const, required: true, type: 'st
 const entry = (
   category: string, module: string, path: string, description: string,
   run: (params: Record<string, unknown>) => Promise<unknown>,
-  params = urlParam, sample: Record<string, unknown> = { success: true, title: 'Example', downloads: [] },
+  params: ScrapeEndpoint['params'] = urlParam,
+  sample: Record<string, unknown> = { success: true, title: 'Example', downloads: [] },
 ): ScrapeEndpoint => ({
   category: category.toLowerCase(), categoryName: category, module, method: 'GET', path, description, params, sample, run,
 });
@@ -36,10 +37,10 @@ const platforms = [
 ] as const;
 
 export const scrapeEndpoints: ScrapeEndpoint[] = [
-  entry('Downloader', 'Downloader/aio', '/aio/downloader', 'Universal downloader dengan fallback provider', async (p) => aio(p.url)),
+  entry('Downloader', 'Downloader/aio', '/aio/downloader', 'Universal downloader dengan fallback provider', async (p) => aio(String(p.url ?? ''))),
   ...platforms.map(([slug, name]) => entry(
     'Downloader', 'Downloader/omdown', `/${slug}/downloader`, `Download media dari ${name} melalui OMDown`,
-    async (p) => omdown(slug, p.url),
+    async (p) => omdown(slug, String(p.url ?? '')),
   )),
   entry('Downloader', 'Downloader/mediafire', '/mediafire/downloader', 'Mengambil tautan unduhan langsung MediaFire', async (p) => mediafire(String(p.url))),
   entry('Downloader', 'Downloader/soundcloud', '/soundcloud/downloader', 'Mengambil informasi track dan stream SoundCloud', async (p) => soundcloud(String(p.url))),
