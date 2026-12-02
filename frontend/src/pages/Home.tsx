@@ -57,7 +57,6 @@ export default function Home() {
           <StatCard icon={<BarChart3 size={16} />} label="Success Rate" value={stats.loading ? '…' : stats.data?.successRate == null ? '—' : `${stats.data.successRate}%`} />
         </div>
         {stats.error && <p className="muted small">Statistik tidak tersedia: backend tidak terjangkau</p>}
-        <p className="muted small">Data diperbarui otomatis, dihitung dari seluruh request ber-key</p>
       </section>
 
       <section className="container section">
