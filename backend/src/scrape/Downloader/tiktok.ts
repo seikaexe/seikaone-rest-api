@@ -5,7 +5,7 @@
 
   Seika One integration: direct TikTok page extraction (no third-party downloader API).
 */
-import { AppError } from '../services/errors.ts';
+import { AppError } from '../../services/errors.ts';
 
 export const UA = 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36';
 export const TIMEOUT_MS = 30_000;

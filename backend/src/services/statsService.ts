@@ -1,4 +1,4 @@
-import { scrapeRouteKeys } from '../scrape/endpoints.ts';
+import { scrapeRouteKeys } from '../scrape/Route/endpoints.ts';
 // Statistik request in-memory (reset saat server restart). Tidak menyimpan IP, query, header, atau body.
 const startedAt = Date.now();
 const MAX_RECENT = 25;

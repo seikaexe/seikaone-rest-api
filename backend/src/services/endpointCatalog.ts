@@ -2,7 +2,7 @@
 // endpoint bawaan (scrape/endpoints.ts) digabung dengan endpoint kustom buatan Owner yang aktif.
 // Kategori dikenali dari NAMA (tanpa beda huruf besar/kecil): custom endpoint dengan nama kategori yang sama
 // dengan kategori yang sudah ada otomatis masuk ke kategori itu, tidak membuat kategori ganda.
-import { scrapeEndpoints } from '../scrape/endpoints.ts';
+import { scrapeEndpoints } from '../scrape/Route/endpoints.ts';
 import { listCustomEndpoints } from './customEndpoints.ts';
 import type { EndpointParam } from '../types.ts';
 

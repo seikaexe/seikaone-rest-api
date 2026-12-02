@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const tt = await import('../src/scrape/tiktok.ts');
+const tt = await import('../src/scrape/Downloader/tiktok.ts');
 const VIDEO_PAGE = `<!doctype html><html><head><title>Video TikTok</title></head><body><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({__DEFAULT_SCOPE__:{'webapp.video-detail':{itemInfo:{itemStruct:{id:'1234567890123456789',desc:'Contoh video',author:{uniqueId:'seika'},video:{duration:15,cover:{urlList:['https://p16.tiktokcdn.com/cover.jpg']},playAddr:{urlList:['https://v16.tiktokcdn.com/video.mp4'],width:720,height:1280},bitrateInfo:[{Bitrate:1000000,PlayAddr:{UrlList:['https://v16.tiktokcdn.com/video-hd.mp4'],Width:1080,Height:1920}}]},stats:{playCount:1000}}}}}})}</script></body></html>`;
 
 test('normalizeUrl menerima URL TikTok dan memaksa HTTPS', () => {

@@ -115,36 +115,6 @@ export interface Dashboard {
 export interface LeaderRow { rank: number; name: string; plan: string; owner: boolean; requests: number; avatar: string | null }
 export interface FeedbackItem { id: number; message: string; rating: number | null; at: string }
 
-// Endpoint kustom buatan Owner (Custom Endpoints): kategori, path, dan cara merespons dibuat dari dashboard.
-export interface CustomCategory { id: string; name: string; builtin: boolean; count: number }
-export interface CustomEndpointParam { name: string; in: 'query' | 'body'; required: boolean; type: string; placeholder?: string }
-export interface CustomEndpoint {
-  id: string;
-  categoryName: string;
-  method: 'GET' | 'POST';
-  path: string;
-  description: string;
-  params: CustomEndpointParam[];
-  mode: 'static' | 'fetch' | 'code';
-  response?: Record<string, unknown>;
-  fetch?: { url: string; method: 'GET' | 'POST' };
-  code?: string; // mode code: isi kode (dibaca dari file di scrape/custom/)
-  file?: string; // mode code: nama file di folder scrape/custom/
-  enabled: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-// Hasil "Jalankan tes" di form kode (belum disimpan). `detected` = parameter yang ditemukan di dalam kode.
-export interface CustomEndpointTestResult {
-  ok: boolean;
-  ms: number;
-  output?: unknown;
-  error?: string;
-  logs: string[];
-  detected: CustomEndpointParam[];
-}
-
 // ---- Dashboard admin (khusus Owner) ----
 export interface TopMember { id: string; name: string; avatar: string | null; plan: string; planName: string; spent: number; orders: number }
 export interface AdminOverview {
@@ -170,3 +140,15 @@ export interface AdminOrder {
 export interface AdminOrdersPayload { total: number; page: number; pageSize: number; items: AdminOrder[] }
 export interface AdminFeedback { id: number; userId: string; email: string; name: string; message: string; rating: number | null; at: string }
 export interface OtpRequestResult { token: string; expiresInSec: number; resendInSec: number }
+
+export interface AdminTraffic {
+  generatedAt: string;
+  tzOffsetMinutes: number;
+  totals: { last24h: number; errors24h: number; errorRate24h: number; thisHour: number; peakHour: string; avgMs: number | null; p95Ms: number | null; sampled: number };
+  hourly: { hour: string; requests: number; errors: number }[];
+  daily: { day: string; requests: number; errors: number }[];
+  status: { s2xx: number; s3xx: number; s4xx: number; s5xx: number; total: number };
+  topEndpoints: { endpoint: string; count: number; errors: number; avgMs: number }[];
+  topUsers: { id: string; name: string; avatar: string | null; count: number }[];
+  recent: { id: number; method: string; route: string; status: number; ms: number; at: string; user: string }[];
+}

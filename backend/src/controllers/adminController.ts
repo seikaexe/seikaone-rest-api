@@ -16,6 +16,8 @@ const int = (v: unknown, d: number) => { const n = Number.parseInt(String(v), 10
 
 export const overview = (_req: Request, res: Response) => res.json(admin.overview());
 
+export const traffic = (_req: Request, res: Response) => res.json(admin.traffic());
+
 export const users = (req: Request, res: Response) =>
   res.json(admin.listUsers({ q: str(req.query.q).slice(0, 80), plan: str(req.query.plan).slice(0, 30), status: str(req.query.status), page: int(req.query.page, 1) }));
 

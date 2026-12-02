@@ -67,3 +67,34 @@
   .ad-member-open { display: none; }
 }
 
+
+/* ---------- Tab Traffic ---------- */
+.tf-live { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; }
+.tf-pulse { width: 11px; height: 11px; border-radius: 50%; border: 2px solid #16110f; background: #86efac; animation: tf-pulse 1.6s ease-in-out infinite; }
+@keyframes tf-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(134, 239, 172, .9); } 50% { box-shadow: 0 0 0 7px rgba(134, 239, 172, 0); } }
+.tf-empty { text-align: center; }
+.tf-card { overflow: hidden; }
+.tf-stack { display: flex; height: 26px; border: 2.5px solid #16110f; border-radius: 10px; overflow: hidden; background: #fff; }
+.tf-stack span { display: block; height: 100%; border-right: 2px solid #16110f; }
+.tf-stack span:last-child { border-right: 0; }
+.tf-legend { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 9px; }
+.tf-legend li { display: flex; align-items: center; gap: 9px; font-size: 12px; }
+.tf-legend li > span:first-of-type { flex: 1; min-width: 0; }
+.tf-legend i { flex: none; width: 14px; height: 14px; border: 2px solid #16110f; border-radius: 4px; }
+.tf-legend b, .tf-n { font-variant-numeric: tabular-nums; font-weight: 900; }
+.tf-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tf-rank li { display: flex; align-items: center; gap: 10px; }
+.tf-rank-main { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.tf-rank-main strong { font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-meter { display: block; height: 10px; border: 2px solid #16110f; border-radius: 99px; background: #fff; overflow: hidden; }
+.tf-meter i { display: block; height: 100%; background: #8b5cf6; border-right: 2px solid #16110f; min-width: 3px; }
+.tf-endpoints { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.tf-endpoints li { display: grid; gap: 5px; }
+.tf-ep-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tf-ep-head code { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; word-break: normal; font-weight: 700; border: 2px solid #16110f; background: #ffd84d; }
+.tf-recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tf-recent li { display: flex; align-items: flex-start; gap: 10px; padding-bottom: 10px; border-bottom: 2px dashed #cfc5b4; }
+.tf-recent li:last-child { border-bottom: 0; padding-bottom: 0; }
+.tf-recent-main { display: grid; gap: 2px; min-width: 0; }
+.tf-recent-main code { overflow-wrap: anywhere; word-break: normal; }
+@media (prefers-reduced-motion: reduce) { .tf-pulse { animation: none; } }

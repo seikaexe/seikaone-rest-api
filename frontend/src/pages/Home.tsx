@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Activity, BarChart3, Braces, FileJson, Gauge, KeyRound, ScrollText, ShieldCheck, Trophy } from 'lucide-react';
-import { SITE_URL } from '../config';
+import { HERO_VIDEO_URL, SITE_URL } from '../config';
 import { api } from '../services/api';
 import { buildSnippets } from '../services/snippets';
 import { useFetch } from '../hooks/useFetch';
@@ -8,6 +8,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { useAuth } from '../context/AuthContext';
 import { CodeBlock } from '../components/CodeBlock';
 import { FaqList } from '../components/FaqList';
+import { HeroVideo } from '../components/HeroVideo';
 import { StatCard, fmt } from '../components/ui';
 
 const features = [
@@ -31,9 +32,10 @@ export default function Home() {
   const snippet = buildSnippets(SITE_URL)[0];
 
   return (
-    <>
+    <div className="home-neo">
       <section className="hero">
         <div className="container">
+          <HeroVideo url={HERO_VIDEO_URL} />
           <h1>Build powerful <span>Seika One</span> faster</h1>
           <p className="lead">Platform REST API dengan manajemen API key, dashboard pemakaian, request log, dan dokumentasi yang jelas</p>
           <div className="hero-cta">
@@ -102,6 +104,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

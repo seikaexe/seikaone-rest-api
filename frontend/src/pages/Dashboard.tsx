@@ -126,20 +126,25 @@ export default function Dashboard() {
             {list.map((k) => {
               const full = fullKeyOf(k);
               const open = Boolean(full && shown[k.id]);
+              const masked = `${k.prefix}••••${k.last4}`;
               return (
-                <div key={k.id} className={`key-row${k.revokedAt ? ' is-dim' : ''}`}>
-                  <button type="button" className="key-row-main" onClick={() => openKey(k)} aria-label={`Lihat detail API key ${k.label}`}>
+                <div key={k.id} className={`key-card${k.revokedAt ? ' is-dim' : ''}`}>
+                  <button type="button" className="key-card-head" onClick={() => openKey(k)} aria-label={`Lihat detail API key ${k.label}`}>
                     <span className="key-row-icon"><KeyRound size={16} strokeWidth={2.6} /></span>
-                    <span className="key-row-body">
-                      <span className="row-title"><strong>{k.label}</strong>{k.revokedAt && <span className="key-tag off">nonaktif</span>}</span>
-                      <code className="key-code">{open ? full : `${k.prefix}••••${k.last4}`}</code>
-                      <span className="key-meta"><Clock size={11} /> Dibuat {fmtDate(k.createdAt)}</span>
-                      <span className="key-meta">{fmt(k.total)} request · terakhir dipakai {fmtDate(k.lastUsedAt)}</span>
-                    </span>
+                    <span className="key-card-title"><strong>{k.label}</strong><span className="key-meta"><Clock size={11} /> Dibuat {fmtDate(k.createdAt)}</span></span>
+                    <span className={`key-tag${k.revokedAt ? ' off' : ''}`}>{k.revokedAt ? 'nonaktif' : 'aktif'}</span>
                   </button>
-                  <button type="button" className={`key-eye${full ? '' : ' is-off'}`} onClick={() => toggleRow(k)} aria-label={open ? 'Sembunyikan API key' : 'Tampilkan API key'} aria-pressed={open}>
-                    {open ? <EyeOff size={18} strokeWidth={2.6} /> : <Eye size={18} strokeWidth={2.6} />}
-                  </button>
+                  <div className="key-card-code">
+                    <code className="key-code" title={open ? 'Key terlihat' : 'Key disembunyikan'}>{open ? full : masked}</code>
+                    <button type="button" className={`key-act${full ? '' : ' is-off'}`} onClick={() => (full ? void copy(full, 'API key disalin') : toast('Key lengkap hanya tersimpan di perangkat yang membuatnya', 'error'))} aria-label="Salin API key"><Copy size={16} strokeWidth={2.6} /></button>
+                    <button type="button" className={`key-act key-act-eye${full ? '' : ' is-off'}`} onClick={() => toggleRow(k)} aria-label={open ? 'Sembunyikan API key' : 'Tampilkan API key'} aria-pressed={open}>
+                      {open ? <EyeOff size={16} strokeWidth={2.6} /> : <Eye size={16} strokeWidth={2.6} />}
+                    </button>
+                  </div>
+                  <div className="key-card-stats">
+                    <span><b>{fmt(k.total)}</b> request</span>
+                    <span>Terakhir dipakai <b>{fmtDate(k.lastUsedAt)}</b></span>
+                  </div>
                 </div>
               );
             })}

@@ -1,8 +1,9 @@
-import type { Request, Response as ExpressResponse } from 'express';
+// Resolver endpoint /aio/downloader: aio.ts (Owens AIO) lebih dulu, lalu fallback VideoDownloadTools, GetDL, dan Vidssave
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { webcrypto } from 'node:crypto';
-import { AppError } from '../services/errors.ts';
+import { AppError } from '../../services/errors.ts';
+import { owensAio } from './aio.ts';
 
 type Json = Record<string, any>;
 type MediaOption = { quality: string | null; format: string | null; type: string; size: number | null; url: string };
@@ -192,21 +193,32 @@ async function vidssave(url: string): Promise<Resolved> {
   return { provider: 'Vidssave', platform: d.platform || platformName(url), title: d.title || null, thumbnail: d.thumbnail || null, media, raw: d };
 }
 
-export async function aioFallbackDownloadHandler(req: Request, res: ExpressResponse): Promise<void> {
-  const url = await validateUrl(String(req.query.url ?? '').trim());
+// Provider utama: aio.ts (Owens AIO)
+async function owens(url: string): Promise<Resolved> {
+  const r = await owensAio(url);
+  const media: MediaOption[] = r.medias.filter((m) => /^https?:\/\//i.test(m.url)).map((m) => ({ quality: m.quality || null, format: String(m.ext || '').toUpperCase() || null, type: String(m.type || 'video').toLowerCase(), size: Number(m.size) || null, url: m.url }));
+  if (!media.length) throw new Error('Owens AIO tidak mengembalikan tautan media');
+  return { provider: 'OwensAIO', platform: platformName(url) ?? r.source, title: r.title, thumbnail: r.thumbnail, media };
+}
+
+export async function resolveAio(rawUrl: string): Promise<Record<string, unknown>> {
+  const url = await validateUrl(rawUrl.trim());
   const providers: Array<[string, (value: string) => Promise<Resolved>]> = [
-    ['VideoDownloadTools', videoDownloadTools], ['GetDL', getDl], ['Vidssave', vidssave],
+    ['OwensAIO', owens], ['VideoDownloadTools', videoDownloadTools], ['GetDL', getDl], ['Vidssave', vidssave],
   ];
   const failures: { provider: string; message: string }[] = [];
   for (const [name, resolve] of providers) {
     try {
       const result = await resolve(url.href);
-      res.json({ success: true, provider: result.provider, platform: result.platform, title: result.title, thumbnail: result.thumbnail, formats: result.media.map((m, i) => ({ index: i + 1, quality: m.quality, format: m.format, type: m.type, size: m.size, url: m.url })), fallbackUsed: failures.length > 0, attemptedProviders: [...failures.map(x => x.provider), name] });
-      return;
+      return {
+        success: true, provider: result.provider, platform: result.platform, title: result.title, thumbnail: result.thumbnail,
+        formats: result.media.map((m, i) => ({ index: i + 1, quality: m.quality, format: m.format, type: m.type, size: m.size, url: m.url })),
+        fallbackUsed: failures.length > 0, attemptedProviders: [...failures.map((x) => x.provider), name],
+      };
     } catch (error) {
       failures.push({ provider: name, message: error instanceof Error ? error.message : 'Provider error' });
     }
   }
-  console.error('[aio:providers-failed]', failures.map(x => `${x.provider}: ${x.message}`).join(' | '));
-  throw new AppError(502, 'ALL_DOWNLOADER_PROVIDERS_FAILED', 'Semua provider downloader sedang gagal atau tidak mendukung tautan ini. Coba lagi nanti.');
+  console.error('[aio:providers-failed]', failures.map((x) => `${x.provider}: ${x.message}`).join(' | '));
+  throw new AppError(502, 'ALL_DOWNLOADER_PROVIDERS_FAILED', 'Semua provider downloader sedang gagal atau tidak mendukung tautan ini, coba lagi nanti');
 }

@@ -25,18 +25,27 @@ curl -G http://localhost:4000/api/tiktok/downloader \
   --data-urlencode 'url=https://www.tiktok.com/@user/video/1234567890'
 ```
 
-## Tambah endpoint (paling gampang)
-Cukup **tempel kode**. Tidak perlu edit file, tidak perlu restart.
+## Tambah endpoint
+Endpoint berasal dari folder `backend/src/scrape/`, **nama folder = nama kategori** di Docs, Dashboard, dan OpenAPI.
 
-1. Login sebagai Owner (Google, email ada di `ADMIN_EMAILS`) -> menu **Custom Endpoints** -> **Add Endpoint**.
-2. Isi **Kategori**, **Method**, dan **Path** (hasilnya `/api/<path>`, mis. `v2/tiktok/downloader`). Mode sudah **Kode JavaScript**. Segment pertama tidak boleh memakai path bawaan seperti `auth`, `me`, atau `admin`. Endpoint lama `/api/custom/<path>` tetap bisa dipanggil.
-3. Tempel kode kamu, atau klik salah satu tombol contoh. Klik **Jalankan tes**: hasilnya langsung tampil, dan parameter yang dipakai kode (`params.nama`) otomatis muncul sebagai kolom isian.
-4. Klik **Buat Endpoint**. Selesai: endpoint langsung aktif dan kodenya otomatis tersimpan sebagai file di folder scrape: `backend/src/scrape/custom/get_<path>.js` (file kode buatan Owner, tetap `.js`).
+```
+scrape/
+  Downloader/   aio.ts (aio), omdown.ts (14 platform), mediafire.ts, soundcloud.ts, tiktok.ts
+  Search/       pinsearch.ts
+  Tools/        stickerly.ts
+  Route/        endpoints.ts  <- daftar route + fungsi run() tiap endpoint
+```
 
-Panggil seperti endpoint lain (tombol **salin cURL** ada di tabel):
+1. Tulis scraper berupa file `.ts` di folder kategori (buat folder baru untuk kategori baru, mis. `Stalker/`).
+2. Daftarkan di `scrape/Route/endpoints.ts` dengan `entry('NamaFolder', 'namafile', { path, description, params, sample, run })`.
+3. Selesai: route `/api<path>` aktif dan kategori muncul otomatis, tanpa menyentuh controller atau frontend.
+
+Halaman **Custom Endpoints** sudah dihapus dari website, route API lama `/api/custom/<path>` tetap berjalan.
+
+Panggil seperti endpoint lain:
 ```bash
-curl -G https://seikaone.my.id/api/github \
-  -H 'X-API-Key: sk_...' --data-urlencode 'username=torvalds'
+curl -G https://seikaone.my.id/api/mediafire/downloader \
+  -H 'X-API-Key: sk_...' --data-urlencode 'url=https://www.mediafire.com/file/xxxx/nama.zip/file'
 ```
 
 ### Aturan kode

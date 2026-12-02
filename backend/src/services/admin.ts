@@ -1,7 +1,8 @@
 import { getDb, save } from './store.ts';
 import { AppError } from './errors.ts';
 import { allPlans, planOf, quotaFor } from './plans.ts';
-import { dayKey, ensureUsage, todayCount } from './usage.ts';
+import { dayKey, ensureUsage, hourKey, todayCount } from './usage.ts';
+import { env } from '../config/env.ts';
 import type { Order, User } from '../types.ts';
 
 const DAY_MS = 86_400_000;
@@ -170,4 +171,68 @@ export function listOrders({ status = '', q = '', page = 1, pageSize = 15 }: Ord
   rows.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const p = Math.max(1, Math.floor(page) || 1);
   return { total: rows.length, page: p, pageSize, items: rows.slice((p - 1) * pageSize, p * pageSize) };
+}
+
+const HOUR_MS = 3_600_000;
+const pct = (n: number, total: number) => (total ? Math.round((n / total) * 1000) / 10 : 0);
+
+// Traffic seluruh layanan untuk dashboard admin: grafik per jam (24 jam) dan per hari (14 hari) dari counter pemakaian semua akun,
+// ditambah rincian status, endpoint terpopuler, latensi, dan request terbaru dari log (maksimal 5000 entri terakhir).
+export function traffic() {
+  const db = getDb();
+  const now = Date.now();
+  const offsetMs = (env.dayResetOffsetMinutes ?? 420) * 60_000;
+
+  const hourly = Array.from({ length: 24 }, (_, i) => {
+    const d = new Date(now - (23 - i) * HOUR_MS);
+    return { key: hourKey(d), hour: `${String(new Date(d.getTime() + offsetMs).getUTCHours()).padStart(2, '0')}:00`, requests: 0, errors: 0 };
+  });
+  const days = lastDays(SERIES_DAYS).map((day) => ({ day, requests: 0, errors: 0 }));
+  const hourIndex = new Map(hourly.map((h, i) => [h.key, i]));
+  const dayIndex = new Map(days.map((d, i) => [d.day, i]));
+  for (const u of db.users) {
+    const usage = ensureUsage(u);
+    for (const [k, b] of Object.entries(usage.hourly)) { const i = hourIndex.get(k); if (i !== undefined) { (hourly[i] as { requests: number }).requests += b.n; (hourly[i] as { errors: number }).errors += b.err; } }
+    for (const [k, b] of Object.entries(usage.daily)) { const i = dayIndex.get(k); if (i !== undefined) { (days[i] as { requests: number }).requests += b.n; (days[i] as { errors: number }).errors += b.err; } }
+  }
+
+  const dayAgo = now - 24 * HOUR_MS;
+  const logs24 = db.logs.filter((l) => Date.parse(l.at) >= dayAgo);
+  const status = { s2xx: 0, s3xx: 0, s4xx: 0, s5xx: 0 };
+  const byRoute = new Map<string, { count: number; errors: number; ms: number }>();
+  const byUser = new Map<string, number>();
+  for (const l of logs24) {
+    if (l.status >= 500) status.s5xx++; else if (l.status >= 400) status.s4xx++; else if (l.status >= 300) status.s3xx++; else status.s2xx++;
+    const key = `${l.method} ${l.route}`;
+    const r = byRoute.get(key) ?? { count: 0, errors: 0, ms: 0 };
+    r.count++; r.ms += l.ms; if (l.status >= 400) r.errors++;
+    byRoute.set(key, r);
+    byUser.set(l.userId, (byUser.get(l.userId) ?? 0) + 1);
+  }
+  const sortedMs = logs24.map((l) => l.ms).sort((a, b) => a - b);
+  const avgMs = sortedMs.length ? Math.round((sortedMs.reduce((s, v) => s + v, 0) / sortedMs.length) * 10) / 10 : null;
+  const p95Ms = sortedMs.length ? Math.round((sortedMs[Math.min(sortedMs.length - 1, Math.floor(sortedMs.length * 0.95))] as number) * 10) / 10 : null;
+
+  const users = new Map(db.users.map((u) => [u.id, u]));
+  const today = hourly.reduce((s, h) => s + h.requests, 0);
+  const todayErrors = hourly.reduce((s, h) => s + h.errors, 0);
+  const last = hourly[hourly.length - 1] as { requests: number };
+
+  return {
+    generatedAt: new Date(now).toISOString(),
+    tzOffsetMinutes: env.dayResetOffsetMinutes ?? 420,
+    totals: {
+      last24h: today, errors24h: todayErrors, errorRate24h: pct(todayErrors, today), thisHour: last.requests,
+      peakHour: hourly.reduce((best, h) => (h.requests > best.requests ? h : best), hourly[0] as { hour: string; requests: number }).hour,
+      avgMs, p95Ms, sampled: logs24.length,
+    },
+    hourly: hourly.map(({ hour, requests, errors }) => ({ hour, requests, errors })),
+    daily: days,
+    status: { ...status, total: logs24.length },
+    topEndpoints: [...byRoute.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, 8)
+      .map(([endpoint, v]) => ({ endpoint, count: v.count, errors: v.errors, avgMs: Math.round((v.ms / v.count) * 10) / 10 })),
+    topUsers: [...byUser.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
+      .map(([id, count]) => ({ id, name: users.get(id)?.name ?? '(akun dihapus)', avatar: users.get(id)?.avatar ?? null, count })),
+    recent: db.logs.slice(-20).reverse().map((l) => ({ id: l.id, method: l.method, route: l.route, status: l.status, ms: l.ms, at: l.at, user: users.get(l.userId)?.name ?? '-' })),
+  };
 }

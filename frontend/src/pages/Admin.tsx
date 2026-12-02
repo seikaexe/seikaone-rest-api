@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Ban, Banknote, CheckCircle2, Clock, Crown, MessageSquare, Search, ShieldCheck, Trash2, TrendingUp, UserCheck, Users, Zap } from 'lucide-react';
+import { Activity, Ban, Banknote, CheckCircle2, Clock, Crown, Gauge, MessageSquare, Search, ShieldCheck, Timer, Trash2, TrendingUp, UserCheck, Users, Zap } from 'lucide-react';
 import { api } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -8,15 +8,18 @@ import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
 import { useConfirm } from '../components/Confirm';
 import { NeoChoice } from '../components/NeoChoice';
+import { NeoSelect } from '../components/NeoSelect';
+import { TrafficChart } from '../components/TrafficChart';
 import { StarsView } from '../components/Stars';
 import { Pagination } from '../components/Pagination';
 import { EmptyState, ErrorState, Loading, PageHead, StatCard, fmt, fmtDate, planClass } from '../components/ui';
-import type { AdminOrder, AdminOverview, AdminUser, OrderStatus } from '../types';
+import type { AdminOrder, AdminOverview, AdminTraffic, AdminUser, OrderStatus } from '../types';
 import '../styles/admin.css';
 
-type Tab = 'ringkasan' | 'member' | 'keuangan' | 'feedback';
+type Tab = 'ringkasan' | 'traffic' | 'member' | 'keuangan' | 'feedback';
 const TABS: { id: Tab; label: string; icon: typeof Users }[] = [
   { id: 'ringkasan', label: 'Ringkasan', icon: TrendingUp },
+  { id: 'traffic', label: 'Traffic', icon: Activity },
   { id: 'member', label: 'Member', icon: Users },
   { id: 'keuangan', label: 'Keuangan', icon: Banknote },
   { id: 'feedback', label: 'Feedback', icon: MessageSquare },
@@ -107,6 +110,115 @@ function Overview({ data }: { data: AdminOverview }) {
   );
 }
 
+const tzLabel = (min: number) => { const h = min / 60; return `UTC${h >= 0 ? '+' : ''}${Number.isInteger(h) ? h : h.toFixed(1)}`; };
+const STATUS_ROWS: { key: 's2xx' | 's3xx' | 's4xx' | 's5xx'; label: string; color: string }[] = [
+  { key: 's2xx', label: '2xx Berhasil', color: '#86efac' },
+  { key: 's3xx', label: '3xx Alihan', color: '#7dd3fc' },
+  { key: 's4xx', label: '4xx Kesalahan klien', color: '#ffd84d' },
+  { key: 's5xx', label: '5xx Kesalahan server', color: '#ff6b6b' },
+];
+
+function Traffic() {
+  const { data, error, loading, retry } = useFetch((s) => api.adminTraffic(s), [], { refreshMs: 10000 });
+  if (loading && !data) return <Loading />;
+  if (error && !data) return <ErrorState message={error.message} onRetry={retry} />;
+  if (!data) return null;
+  return <TrafficBoard data={data} />;
+}
+
+function TrafficBoard({ data }: { data: AdminTraffic }) {
+  const { totals, status } = data;
+  const tz = tzLabel(data.tzOffsetMinutes);
+  const topMax = Math.max(1, ...data.topEndpoints.map((e) => e.count));
+  const userMax = Math.max(1, ...data.topUsers.map((u) => u.count));
+  const empty = totals.last24h === 0 && data.recent.length === 0;
+  return (
+    <>
+      <div className="tf-live"><span className="tf-pulse" aria-hidden="true" /> Live <span className="muted small">diperbarui otomatis tiap 10 detik · jam dalam {tz}</span></div>
+      <div className="grid-2 ad-grid tf-stats">
+        <StatCard icon={<Zap size={16} />} label="Request 24 jam" value={fmt(totals.last24h)} sub={`${fmt(totals.thisHour)} dalam jam ini`} />
+        <StatCard icon={<Ban size={16} />} label="Error rate" value={totals.last24h ? `${totals.errorRate24h}%` : '—'} sub={`${fmt(totals.errors24h)} request gagal`} />
+        <StatCard icon={<Timer size={16} />} label="Latensi rata-rata" value={totals.avgMs == null ? '—' : `${totals.avgMs} ms`} sub={totals.p95Ms == null ? 'Belum ada data' : `p95 ${totals.p95Ms} ms`} />
+        <StatCard icon={<Gauge size={16} />} label="Jam tersibuk" value={totals.last24h ? totals.peakHour : '—'} sub={`${tz}, 24 jam terakhir`} />
+      </div>
+
+      {empty && <div className="card block tf-empty"><p className="muted">Belum ada request ber-key dalam 24 jam terakhir, grafik akan terisi begitu API dipakai</p></div>}
+
+      <div className="card block tf-card">
+        <div className="block-head"><h3>Traffic 24 jam terakhir</h3><div className="legend"><span className="dot dot-req" />Requests <span className="dot dot-err" />Errors</div></div>
+        <TrafficChart data={data.hourly} tz={tz} />
+      </div>
+
+      <div className="card block tf-card">
+        <div className="block-head"><h3>Request 14 hari terakhir</h3><span className="muted small">{fmt(data.daily.reduce((s, d) => s + d.requests, 0))} request</span></div>
+        <Bars rows={data.daily.map((d) => ({ label: dayLabel(d.day), value: d.requests }))} color="#7dd3fc" fmtVal={compact} />
+      </div>
+
+      <div className="ad-two">
+        <div className="card block tf-card">
+          <div className="block-head"><h3>Status respons</h3><span className="muted small">{fmt(status.total)} sampel</span></div>
+          {status.total === 0 ? <p className="muted small">Belum ada data</p> : (
+            <>
+              <div className="tf-stack" role="img" aria-label="Rincian status respons">
+                {STATUS_ROWS.map((r) => status[r.key] > 0 && <span key={r.key} style={{ width: `${(status[r.key] / status.total) * 100}%`, background: r.color }} title={`${r.label}: ${fmt(status[r.key])}`} />)}
+              </div>
+              <ul className="tf-legend">
+                {STATUS_ROWS.map((r) => (
+                  <li key={r.key}><i style={{ background: r.color }} /><span>{r.label}</span><b>{fmt(status[r.key])}</b><span className="muted small">{Math.round((status[r.key] / status.total) * 1000) / 10}%</span></li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        <div className="card block tf-card">
+          <div className="block-head"><h3><Crown size={14} aria-hidden="true" /> Member teraktif</h3><span className="muted small">24 jam</span></div>
+          {data.topUsers.length === 0 ? <p className="muted small">Belum ada data</p> : (
+            <ol className="tf-rank">
+              {data.topUsers.map((u, i) => (
+                <li key={u.id}>
+                  <span className="tm-rank">{i + 1}</span>
+                  <span className="lb-avatar">{u.avatar ? <img src={u.avatar} alt="" referrerPolicy="no-referrer" /> : u.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="tf-rank-main"><strong>{u.name}</strong><span className="tf-meter"><i style={{ width: `${(u.count / userMax) * 100}%` }} /></span></span>
+                  <b className="tf-n">{fmt(u.count)}</b>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+
+      <div className="card block tf-card">
+        <div className="block-head"><h3>Endpoint terpopuler</h3><span className="muted small">24 jam</span></div>
+        {data.topEndpoints.length === 0 ? <p className="muted small">Belum ada data</p> : (
+          <ul className="tf-endpoints">
+            {data.topEndpoints.map((e) => (
+              <li key={e.endpoint}>
+                <div className="tf-ep-head"><code>{e.endpoint}</code><b className="tf-n">{fmt(e.count)}</b></div>
+                <span className="tf-meter"><i style={{ width: `${(e.count / topMax) * 100}%` }} /></span>
+                <span className="muted small">{e.avgMs} ms rata-rata{e.errors > 0 ? ` · ${fmt(e.errors)} gagal` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div className="card block tf-card">
+        <div className="block-head"><h3>Request terbaru</h3><span className="muted small">20 terakhir</span></div>
+        {data.recent.length === 0 ? <p className="muted small">Belum ada request</p> : (
+          <ul className="tf-recent">
+            {data.recent.map((r) => (
+              <li key={r.id}>
+                <span className={`badge ${r.status < 400 ? 'badge-ok' : 'badge-err'}`}>{r.status}</span>
+                <span className="tf-recent-main"><code>{r.method} {r.route}</code><span className="muted small">{r.user} · {r.ms} ms · {fmtDate(r.at)}</span></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  );
+}
+
 function MemberModal({ user, plans, onClose, onChanged }: { user: AdminUser; plans: { id: string; name: string }[]; onClose: () => void; onChanged: () => void }) {
   const toast = useToast();
   const confirm = useConfirm();
@@ -182,17 +294,8 @@ function Members() {
     <>
       <div className="ad-filters">
         <div className="ad-search"><Search size={14} aria-hidden="true" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari email atau nama…" aria-label="Cari member" /></div>
-        <select value={plan} onChange={(e) => setPlan(e.target.value)} aria-label="Filter paket">
-          <option value="">Semua paket</option>
-          {(data?.plans ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          <option value="owner">Owner</option>
-        </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter status">
-          <option value="">Semua status</option>
-          <option value="active">Aktif</option>
-          <option value="banned">Diblokir</option>
-          <option value="unverified">Belum verifikasi</option>
-        </select>
+        <NeoSelect label="Filter paket" value={plan} onChange={setPlan} options={[{ id: '', label: 'Semua paket' }, ...(data?.plans ?? []).map((p) => ({ id: p.id, label: p.name })), { id: 'owner', label: 'Owner' }]} />
+        <NeoSelect label="Filter status" value={status} onChange={setStatus} options={[{ id: '', label: 'Semua status' }, { id: 'active', label: 'Aktif' }, { id: 'banned', label: 'Diblokir' }, { id: 'unverified', label: 'Belum verifikasi' }]} />
       </div>
       {loading && !data && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
@@ -244,13 +347,7 @@ function Finance({ overview }: { overview: AdminOverview }) {
       </div>
       <div className="ad-filters">
         <div className="ad-search"><Search size={14} aria-hidden="true" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari email, ID pesanan, paket…" aria-label="Cari pesanan" /></div>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter status pesanan">
-          <option value="">Semua status</option>
-          <option value="paid">Lunas</option>
-          <option value="pending">Menunggu</option>
-          <option value="expired">Kedaluwarsa</option>
-          <option value="cancelled">Dibatalkan</option>
-        </select>
+        <NeoSelect label="Filter status pesanan" value={status} onChange={setStatus} options={[{ id: '', label: 'Semua status' }, { id: 'paid', label: 'Lunas' }, { id: 'pending', label: 'Menunggu' }, { id: 'expired', label: 'Kedaluwarsa' }, { id: 'cancelled', label: 'Dibatalkan' }]} />
       </div>
       {loading && !data && <Loading />}
       {error && <ErrorState message={error.message} onRetry={retry} />}
@@ -361,6 +458,7 @@ export default function Admin() {
         ))}
       </div>
       <div className="ad-body" key={tab}>
+        {tab === 'traffic' && <Traffic />}
         {tab === 'member' && <Members />}
         {tab === 'feedback' && <FeedbackList />}
         {(tab === 'ringkasan' || tab === 'keuangan') && (

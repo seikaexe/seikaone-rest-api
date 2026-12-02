@@ -4,7 +4,7 @@ interface Point { hour: string; requests: number; errors: number }
 
 // Grafik SVG tanpa dependensi: area untuk request, garis untuk error.
 // Sentuh atau arahkan kursor ke grafik untuk melihat data tepat di jam itu.
-export function TrafficChart({ data }: { data: Point[] }) {
+export function TrafficChart({ data, tz = 'UTC' }: { data: Point[]; tz?: string }) {
   const W = 320, H = 150, L = 28, R = 6, T = 8, B = 20;
   const wrap = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<number | null>(null);
@@ -52,7 +52,7 @@ export function TrafficChart({ data }: { data: Point[] }) {
           <span className="chart-dot" style={{ left: `${leftPct}%`, top: `${(y(d.requests) / H) * 100}%` }} />
           {d.errors > 0 && <span className="chart-dot is-err" style={{ left: `${leftPct}%`, top: `${(y(d.errors) / H) * 100}%` }} />}
           <div className={`chart-tip ${tipSide}`} style={{ left: `${leftPct}%` }} role="status">
-            <strong>{d.hour} UTC</strong>
+            <strong>{d.hour} {tz}</strong>
             <span><i className="dot dot-req" /> Request <b>{d.requests.toLocaleString('id-ID')}</b></span>
             <span><i className="dot dot-err" /> Error <b>{d.errors.toLocaleString('id-ID')}</b></span>
           </div>

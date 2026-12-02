@@ -1,7 +1,7 @@
 import type {
-  AuthResult, ChangelogEntry, CustomCategory, CustomEndpoint, CustomEndpointTestResult, Dashboard, DocsPayload, FeedbackItem, KeyRecord, LeaderRow, LogItem,
+  AuthResult, ChangelogEntry, Dashboard, DocsPayload, FeedbackItem, KeyRecord, LeaderRow, LogItem,
   Order, Plan, PlansPayload, SiteSettings, StatsPayload, User,
-  AdminFeedback, AdminOrdersPayload, AdminOverview, AdminUser, AdminUsersPayload, OtpRequestResult,
+  AdminFeedback, AdminOrdersPayload, AdminOverview, AdminTraffic, AdminUser, AdminUsersPayload, OtpRequestResult,
 } from '../types';
 
 // Satu domain: bila VITE_API_URL absolut tapi beda origin dengan halaman (mis. dibangun untuk domain lama), pakai '/api' relatif.
@@ -147,6 +147,7 @@ export const api = {
     post<{ plan: Plan }>(`/admin/plans/${encodeURIComponent(plan)}/prices`, { prices }, 'PUT'),
   // dashboard admin (khusus Owner)
   adminOverview: (s?: AbortSignal) => request<AdminOverview>('/admin/overview', {}, s),
+  adminTraffic: (s?: AbortSignal) => request<AdminTraffic>('/admin/traffic', {}, s),
   adminUsers: (p: { q?: string; plan?: string; status?: string; page?: number }, s?: AbortSignal) => {
     const qs = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString();
     return request<AdminUsersPayload>(`/admin/users${qs ? `?${qs}` : ''}`, {}, s);
@@ -163,10 +164,4 @@ export const api = {
   // feedback
   feedback: (s?: AbortSignal) => request<{ feedback: FeedbackItem[] }>('/feedback', {}, s),
   sendFeedback: (message: string, rating?: number) => post<{ feedback: FeedbackItem }>('/feedback', { message, ...(rating ? { rating } : {}) }),
-  // endpoint kustom (khusus Owner)
-  customEndpoints: (s?: AbortSignal) => request<{ endpoints: CustomEndpoint[]; categories: CustomCategory[] }>('/admin/custom-endpoints', {}, s),
-  createCustomEndpoint: (b: Partial<CustomEndpoint>) => post<{ endpoint: CustomEndpoint }>('/admin/custom-endpoints', b),
-  updateCustomEndpoint: (id: string, b: Partial<CustomEndpoint>) => post<{ endpoint: CustomEndpoint }>(`/admin/custom-endpoints/${encodeURIComponent(id)}`, b, 'PUT'),
-  testCustomEndpoint: (b: { code: string; method: 'GET' | 'POST'; values: Record<string, string> }) => post<CustomEndpointTestResult>('/admin/custom-endpoints/test', b),
-  deleteCustomEndpoint: (id: string) => request<{ endpoint: CustomEndpoint }>(`/admin/custom-endpoints/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };

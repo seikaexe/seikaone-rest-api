@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Clock, Copy, Eye, EyeOff, ImagePlus, RefreshCw, Search, Trash2, UserRound, X } from 'lucide-react';
+import { Camera, Check, Clock, Copy, Eye, EyeOff, ImagePlus, KeyRound, Plus, RefreshCw, Search, Terminal, Trash2, UserRound, X } from 'lucide-react';
 import { api, apiKeyStore } from '../services/api';
 import { useFetch } from '../hooks/useFetch';
 import { usePageMeta } from '../hooks/usePageMeta';
@@ -94,6 +94,7 @@ export default function Profile() {
     if (data?.active && !(await confirm({ title: 'Buat ulang API key?', message: 'Key lama akan dihapus permanen dan aplikasi yang memakainya akan ditolak.', confirmLabel: 'Ya, buat ulang', danger: true }))) return;
     void run(async () => { const r = await api.rotateKey(); remember(r.key); toast('API key baru dibuat, salin sekarang', 'success'); retry(); });
   };
+  const createFirst = () => void run(async () => { const r = await api.createKey('Key utama'); remember(r.key); toast('API key dibuat, salin sekarang', 'success'); retry(); });
   const saveCustom = async (e: FormEvent) => {
     e.preventDefault();
     const key = custom.trim();
@@ -181,23 +182,47 @@ export default function Profile() {
         <div className="pf-row"><span>Total request</span><span>{fmt(d?.totalRequests)}</span></div>
       </div>
 
-      <div className="card block">
-        <div className="pf-head"><h3>API Key Management</h3><div className="row-actions">{a && <button className="btn btn-line btn-sm" onClick={rotate} disabled={busy}><RefreshCw size={13} /> Rotate</button>}</div></div>
-        <span className="pf-label">Kunci akses utama</span>
-        <div className="pf-key">
-          <span>{fullKey && show ? fullKey : masked}</span>
-          <button type="button" className="pf-key-btn" onClick={copy} aria-label="Copy API key"><Copy size={16} strokeWidth={2.6} /></button>
-          <button type="button" className={`pf-key-btn pf-key-eye${fullKey ? '' : ' is-off'}`} onClick={() => (fullKey ? setShow(!show) : toast('Key lengkap hanya tersedia di perangkat yang membuatnya, buat ulang untuk melihatnya', 'error'))} aria-label={show ? 'Sembunyikan API key' : 'Tampilkan API key'} aria-pressed={show}>
-            {fullKey && show ? <EyeOff size={16} strokeWidth={2.6} /> : <Eye size={16} strokeWidth={2.6} />}
-          </button>
+      <div className="card block pf-keycard">
+        <div className="pf-head">
+          <h3><span className="pf-title-icon"><KeyRound size={14} strokeWidth={3} /></span> API Key Management</h3>
+          <div className="row-actions">{a && <button className="btn btn-line btn-sm" onClick={rotate} disabled={busy}><RefreshCw size={13} /> Rotate</button>}</div>
         </div>
-        {a && <p className="pf-created"><Clock size={12} /> Dibuat {fmtDate(a.createdAt)}</p>}
-        <p className="muted small pf-note">{a ? '' : <>Belum ada API key, buat di <Link to="/dashboard">Dashboard</Link> · </>}Status: {a ? 'Aktif' : 'Belum dibuat'} · Total digunakan: {fmt(a?.total)} · Pakai lewat header <code>X-API-Key</code></p>
+
+        {a ? (
+          <>
+            <div className="pf-key-top"><span className="pf-label">Kunci akses utama</span><span className="key-tag">aktif</span></div>
+            <div className="pf-key">
+              <span>{fullKey && show ? fullKey : masked}</span>
+              <button type="button" className="pf-key-btn" onClick={copy} aria-label="Copy API key"><Copy size={16} strokeWidth={2.6} /></button>
+              <button type="button" className={`pf-key-btn pf-key-eye${fullKey ? '' : ' is-off'}`} onClick={() => (fullKey ? setShow(!show) : toast('Key lengkap hanya tersedia di perangkat yang membuatnya, buat ulang untuk melihatnya', 'error'))} aria-label={show ? 'Sembunyikan API key' : 'Tampilkan API key'} aria-pressed={show}>
+                {fullKey && show ? <EyeOff size={16} strokeWidth={2.6} /> : <Eye size={16} strokeWidth={2.6} />}
+              </button>
+            </div>
+            <div className="pf-key-stats">
+              <span><Clock size={12} /> Dibuat <b>{fmtDate(a.createdAt)}</b></span>
+              <span><Check size={12} strokeWidth={3} /> Dipakai <b>{fmt(a.total)}</b> kali</span>
+            </div>
+          </>
+        ) : (
+          <div className="pf-key-empty">
+            <span className="pf-key-empty-icon"><KeyRound size={22} strokeWidth={2.6} /></span>
+            <strong>Belum ada API key</strong>
+            <p className="muted small">Buat key pertamamu untuk mulai memanggil API, key utuh hanya tampil sekali dan tersimpan di perangkat ini</p>
+            <button type="button" className="btn btn-dark pf-create" onClick={createFirst} disabled={busy}><Plus size={14} strokeWidth={3} /> Buat API key</button>
+          </div>
+        )}
+
+        <ol className="pf-steps">
+          <li><i>1</i><span>Buat atau salin key di atas</span></li>
+          <li><i>2</i><span>Kirim lewat header <code>X-API-Key</code></span></li>
+          <li><i>3</i><span>Pantau pemakaian di <Link to="/dashboard">Dashboard</Link></span></li>
+        </ol>
+        <p className="pf-hint"><Terminal size={12} /> Key tambahan bisa dibuat dari <Link to="/dashboard">Dashboard</Link></p>
 
         {user.isOwner && (
           <form className="form pf-custom" onSubmit={(e) => void saveCustom(e)}>
             <label>
-              Custom API Key
+              <span className="pf-custom-title"><span className="pf-title-icon is-blue"><Plus size={13} strokeWidth={3} /></span> Custom API Key</span>
               <div className="neo-choice pf-target" role="radiogroup" aria-label="Untuk siapa">
                 <button type="button" role="radio" aria-checked={!target} className={`neo-chip tone-owner${!target ? ' on' : ''}`} onClick={() => setTarget(null)}><UserRound size={13} /> Akun saya</button>
                 <button type="button" role="radio" aria-checked={Boolean(target)} className={`neo-chip tone-premium${target ? ' on' : ''}`} onClick={() => setPicking(true)}>Member…</button>
@@ -211,7 +236,11 @@ export default function Profile() {
               )}
               <input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="contoh: Seikaone" maxLength={100} autoComplete="off" spellCheck={false} />
             </label>
-            <p className="muted small">Isi bebas 4-100 karakter: huruf, angka, titik (.), strip (-), dan underscore (_). {target ? 'Key langsung aktif untuk member terpilih dan menggantikan key aktifnya.' : 'Key aktif sebelumnya langsung diganti.'}</p>
+            <ul className="pf-rules">
+              <li className={custom.trim().length >= 4 ? 'ok' : ''}><Check size={12} strokeWidth={3.4} /> 4 sampai 100 karakter</li>
+              <li className={custom.trim() === '' || CUSTOM_KEY_RE.test(custom.trim()) ? 'ok' : 'bad'}><Check size={12} strokeWidth={3.4} /> huruf, angka, titik, strip, underscore</li>
+            </ul>
+            <p className="muted small">{target ? 'Key langsung aktif untuk member terpilih dan menggantikan key aktifnya' : 'Key aktif sebelumnya langsung diganti'}</p>
             <button className="btn btn-dark" disabled={busy || !CUSTOM_KEY_RE.test(custom.trim())}>{target ? `Aktifkan untuk ${target.name}` : 'Pakai API key ini'}</button>
           </form>
         )}
