@@ -14,4 +14,4 @@ export const GROUP_URL = ((import.meta.env.VITE_GROUP_URL as string | undefined)
 
 // Video di halaman utama (rasio 16:9, tampil di atas judul). Isi dengan link YouTube (watch, youtu.be, atau embed)
 // atau link langsung file video (.mp4, .webm, .ogg). Kosongkan untuk menampilkan bingkai kosong.
-export const HERO_VIDEO_URL = '';
+export const HERO_VIDEO_URL = 'https://files.catbox.moe/kkh3mk.mp4';
