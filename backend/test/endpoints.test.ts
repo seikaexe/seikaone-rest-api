@@ -7,7 +7,7 @@ import { record, snapshot } from '../src/services/statsService.ts';
 import { buildOpenApi } from '../src/services/openapi.ts';
 
 test('endpoint = modul di folder scrape, kategori = nama folder', () => {
-  assert.equal(scrapeEndpoints.length, 20);
+  assert.equal(scrapeEndpoints.length, 26);
   assert.deepEqual(scrapeCategories().map((c) => c.name), ['Downloader', 'Search', 'Tools']);
   assert.equal(scrapeEndpoints[0].path, '/aio/downloader');
   assert.equal(scrapeEndpoints[0].module, 'Downloader/aio');

@@ -4,6 +4,10 @@ import { mediafire } from '../Downloader/mediafire.ts';
 import { soundcloud } from '../Downloader/soundcloud.ts';
 import { searchPins } from '../Search/pinsearch.ts';
 import { search as stickerSearch, getPack } from '../Tools/stickerly.ts';
+import { upscale, upscaleStatus } from '../Tools/hd.ts';
+import { createRemoveBg, removeBgStatus } from '../Tools/removebg.ts';
+import { catboxUpload } from '../Tools/catbox.ts';
+import { sendReaction } from '../Tools/reactch.ts';
 
 export interface ScrapeEndpoint {
   category: string;
@@ -51,6 +55,18 @@ export const scrapeEndpoints: ScrapeEndpoint[] = [
     ...queryParam, { name: 'limit', in: 'query', required: false, type: 'number' },
   ], { success: true, data: [] }),
   entry('Tools', 'Tools/stickerly', '/stickerly/pack', 'Mengambil seluruh stiker dari sebuah paket Sticker.ly', async (p) => getPack(String(p.id)), packParam, { success: true, stickers: [] }),
+  entry('Tools', 'Tools/hd', '/hd/upscale', 'Mengunggah gambar untuk diperbesar, cek hasilnya lewat /hd/result', async (p) => upscale({ url: String(p.url ?? ''), scale: Number(p.scale) }), [
+    ...urlParam, { name: 'scale', in: 'query', required: false, type: 'number', placeholder: '2 atau 4' },
+  ], { success: true, id: 'job-id', scale: 2, status: 'processing' }),
+  entry('Tools', 'Tools/hd', '/hd/result', 'Mengecek hasil pekerjaan HD berdasarkan id dari /hd/upscale', async (p) => upscaleStatus({ id: String(p.id ?? '') }), packParam, { success: true, id: 'job-id', status: 'done', imageUrl: 'https://...' }),
+  entry('Tools', 'Tools/removebg', '/removebg/create', 'Membuat pekerjaan hapus background dari URL gambar', async (p) => createRemoveBg({ url: String(p.url ?? '') }), urlParam, { success: true, id: 'job-id', status: 'processing' }),
+  entry('Tools', 'Tools/removebg', '/removebg/status', 'Mengecek hasil hapus background berdasarkan id pekerjaan', async (p) => removeBgStatus({ id: String(p.id ?? '') }), packParam, { success: true, id: 'job-id', status: 'done', downloadUrl: 'https://...' }),
+  entry('Tools', 'Tools/catbox', '/catbox/upload', 'Mengunggah berkas dari URL publik ke Catbox', async (p) => catboxUpload({ url: String(p.url ?? ''), userhash: String(p.userhash ?? '') }), [
+    ...urlParam, { name: 'userhash', in: 'query', required: false, type: 'string' },
+  ], { success: true, url: 'https://files.catbox.moe/...', sourceUrl: 'https://...' }),
+  entry('Tools', 'Tools/reactch', '/whatsapp/react', 'Mengirim reaksi ke postingan saluran WhatsApp', async (p) => sendReaction({ url: String(p.url ?? ''), emoji: String(p.emoji ?? '') }), [
+    ...urlParam, { name: 'emoji', in: 'query', required: false, type: 'string', placeholder: '❤️' },
+  ], { success: true }),
 ];
 
 export const scrapeRouteKeys = new Set(scrapeEndpoints.map((e) => `${e.method} /api${e.path}`));
